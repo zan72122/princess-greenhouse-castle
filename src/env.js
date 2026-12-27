@@ -70,9 +70,9 @@ export function mountains(geo) {
     vertexShader: 'varying vec3 vW; varying vec3 vN; void main(){ vW=position; vN=normal; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }',
     fragmentShader: /* glsl */`${COMMON}${SKY} varying vec3 vW; varying vec3 vN;
     float rg(vec3 p){ float s=0.,a=.5,w=1.; for(int i=0;i<5;i++){ float r=1.-abs(n3(p)*2.-1.); r*=r*w; w=clamp(r*1.8,0.,1.); s+=r*a; p=p*2.07+11.3; a*=.5; } return s; }
-    float hf(vec3 q){ return rg(q*vec3(.0105,.0045,.0105))*30.+rg(q*vec3(.041,.018,.041)+5.)*8.; }
-    void main(){ vec3 n=normalize(vN); float e=2.6; float h0=hf(vW); vec3 g=vec3(hf(vW+vec3(e,0.,0.))-h0,hf(vW+vec3(0.,e,0.))-h0,hf(vW+vec3(0.,0.,e))-h0)/e; g-=n*dot(g,n); n=normalize(n-g*.95);          // arete and gully relief
-      float b=fbm3(vW*.075+4.); float slope=n.y; float snow=smoothstep(.40,.62,slope+(b-.5)*.35+(vW.y-60.)*.0022); vec3 alb=mix(vec3(.17,.145,.165)*(.6+.8*b),vec3(.80,.82,.90),snow);
+    float hf(vec3 q){ q+=vec3(n3(q*.012+3.),0.,n3(q*.012+9.))*16.; return rg(q*vec3(.0105,.0052,.0105))*26.+rg(q*vec3(.043,.021,.043)+5.)*8.5+rg(q*vec3(.17,.085,.17)+2.)*1.7; }
+    void main(){ vec3 n=normalize(vN); float e=1.6; float h0=hf(vW); vec3 g=vec3(hf(vW+vec3(e,0.,0.))-h0,hf(vW+vec3(0.,e,0.))-h0,hf(vW+vec3(0.,0.,e))-h0)/e; g-=n*dot(g,n); n=normalize(n-g*.95);          // arete and gully relief
+      float b=fbm3(vW*.075+4.), b2=fbm3(vW*vec3(.42,.20,.42)+1.7); float slope=n.y*.62+normalize(vN).y*.38; float snow=smoothstep(.40,.54,slope+(b-.5)*.30+(b2-.5)*.34+(vW.y-60.)*.0020); vec3 alb=mix(vec3(.17,.145,.165)*(.45+.7*b+.5*b2),vec3(.80,.82,.90)*(.90+.2*b2),snow);
       float cav=clamp(.35+h0*.034,.35,1.1); float nl=max(0.,dot(n,uSun)); vec3 c=alb*(${SUNCOL}*nl*1.15+vec3(.20,.19,.40)*(.55+.45*n.y))*cav;
       vec3 V=vW-cameraPosition; float d=length(V); V/=d; vec3 fogc=skyClear(normalize(vec3(V.x,max(V.y,.0)+.02,V.z)),0.); float f=1.-exp(-d/1150.); float lo=smoothstep(30.,-55.,vW.y); f=clamp(f+lo*.55*(1.-f),0.,1.);
       gl_FragColor=vec4(mix(c,fogc,f),1.); }` });

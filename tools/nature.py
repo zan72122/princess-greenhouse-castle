@@ -67,7 +67,7 @@ def tuft(b, n=16):
 
 def ranges():
     """far summits rising through the cloud sea: polar heightfield, ridged"""
-    b=Builder(); nA,nR=720,46; A=np.arange(nA)*TAU/nA; r=np.geomspace(420,1900,nR); X=np.stack(np.broadcast_arrays(np.sin(A)[None]*r[:,None],0*r[:,None],np.cos(A)[None]*r[:,None]),-1)
+    b=Builder(); nA,nR=1080,84; A=np.arange(nA)*TAU/nA; r=np.geomspace(420,1900,nR); X=np.stack(np.broadcast_arrays(np.sin(A)[None]*r[:,None],0*r[:,None],np.cos(A)[None]*r[:,None]),-1)
     q=X/330; h=ridged(q+fbm(q*1.7,3,5)[...,None]*.28,6,41,.52); m=np.clip(fbm(X/800,2,8)*1.6+.35,0,1); u=np.clip((r-430)/500,0,1)[:,None]; H=-150+(np.clip(h,-.2,1)+.2)*260*m*u+40*u*fbm(q*3.1,4,9)
     X[...,1]=H; F=grid_faces(nR,nA,True); P=X.reshape(-1,3); n1=np.cross(P[F[0][1]]-P[F[0][0]],P[F[0][2]]-P[F[0][0]]); F=F if n1[1]>0 else F[:,::-1]
     keep=(P[F][:,:,1].max(1)>-75); b.add('mountain',P,F[keep],P[:,[0,2]],crease=180); return b

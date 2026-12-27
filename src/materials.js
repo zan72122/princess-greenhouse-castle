@@ -97,8 +97,8 @@ export function patch(mat, o = {}) {
 ${o.lamps || lampDiffuse ? `
 for(int i=0;i<8;i++){ float I=lampI(i); if(I<.004) continue; vec3 Lv=uLampPos[i]-vWP; float d2=max(dot(Lv,Lv),.02); if(d2>260.) continue;
   vec3 lv=normalize((viewMatrix*vec4(Lv,0.)).xyz); float nl=dot(geometryNormal,lv);
-  vec3 E=uLampCol*(I*${LAMP_GAIN.toFixed(2)}*3.14159)/max(d2,.05);
-  ${lampDiffuse ? `reflectedLight.directDiffuse+=E*max(0.,nl*.8+.2)*BRDF_Lambert(material.diffuseColor)*gAO*${(o.lampK ?? .8).toFixed(2)};` : ''}
+  vec3 E=uLampCol*(I*${LAMP_GAIN.toFixed(2)}*3.14159)/max(d2,.20);
+  ${lampDiffuse ? `reflectedLight.directDiffuse+=E*max(0.,mix(nl,nl*.8+.2,smoothstep(.06,.9,d2)))*BRDF_Lambert(material.diffuseColor)*gAO*${(o.lampK ?? .8).toFixed(2)};` : ''}
   if(nl>0.) reflectedLight.directSpecular+=E*nl*BRDF_GGX(lv,geometryViewDir,geometryNormal,material)*${b ? 'smoothstep(.0,.35,gAO)' : 'gAO'};
 }` : ''}
 ${o.light || ''}
