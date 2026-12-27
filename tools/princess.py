@@ -130,7 +130,14 @@ def tone(): return np.clip(np.array([.92,.80,.66])*rng.uniform(.62,1.08)+rng.nor
 def hair(b):
     # scalp shell so no skin shows between locks
     P,F=icosphere(4); hl=lambda v: np.where(v[:,2]>0, .04+.31*v[:,2]-.55*np.abs(v[:,0])**2.2, -1.0)      # hairline height over the forehead
-    y=P[:,1]; keep=(y>hl(P)); keep&=~((P[:,2]>.10)&(np.abs(P[:,0])>.55)&(y<.15)); fk=keep[F].all(1); V=onhead(P,.0028); b.add('hair',V,F[fk],np.c_[P[:,0]*2,P[:,1]*2],tint=(.42,.40,.40),crease=80)
+    lev=lambda v: np.minimum(v[:,1]-hl(v),np.maximum(np.maximum(.10-v[:,2],.55-np.abs(v[:,0])),v[:,1]-.15))
+    P,F=icosphere(5); g=lev(P); keep=g>0; fk=keep[F].any(1)&(P[F][:,:,2].max(1)>-2); V0=P.copy(); acc=np.zeros_like(P); cnt=np.zeros(len(P))    # rim corners are pulled back on to the hairline, so the edge is a clean curve
+    for a,c in ((0,1),(1,2),(2,0),(1,0),(2,1),(0,2)):
+        ia,ic=F[:,a],F[:,c]; m=keep[ia]&~keep[ic]; lo,hi=P[ia[m]].copy(),P[ic[m]].copy()
+        for _ in range(12): mid=norm((lo+hi)/2); k=(lev(mid)>0)[:,None]; lo=np.where(k,mid,lo); hi=np.where(k,hi,mid)
+        np.add.at(acc,ic[m],lo); np.add.at(cnt,ic[m],1)
+    rim=cnt>0; V0[rim]=norm(acc[rim]/cnt[rim][:,None]); P=V0; V=onhead(P,np.where(rim|~keep,.0002,.0026)[:,None] if False else .0002)+norm(P)*(.0024*np.clip(np.where(keep,g,0)/.10,0,1))[:,None]
+    b.add('hair',V,F[fk],np.c_[P[:,0]*2,P[:,1]*2],tint=(.46,.42,.40),crease=80)
     # swept-back layers: roots on the hairline and parting, gathered low behind the head, then falling in waves
     part=.012
     def strand(root,exit_,end,w,t,off0,off1,wave,ph,amp,tnt,n1=12,n2=22):
@@ -145,6 +152,11 @@ def hair(b):
         for i in range(n):
             for sg in (-1,1):
                 f=(i+.35+.3*rng.random())/n; r0=hairline(sg*(.05+f*2.0)); r0=norm(r0+np.array([0,.005+.05*rng.random()+.42*layer*(1-.5*f),-.36*layer*(1-f)])); ex=np.array([sg*(.10+.62*f),-.42-.18*rng.random(),-.86+.12*f]); xe=sg*(.02+.150*f)+rng.uniform(-.014,.014); ye=1.02-.05*layer-.10*(1-f)+rng.uniform(-.05,.03); end=(xe,ye,-.150-.010*layer+.040*f*f); strand(r0,ex,end,rng.uniform(.0110,.0155),rng.uniform(.0042,.0060),-.0012+.002*layer,.013+.006*(2-layer),1.6+rng.uniform(-.1,.1),sg*(1.2+f*1.5)+layer,.011,tone()*(1-.08*layer))
+    # fine short hairs along the hairline soften the step from skin to lock
+    for sg in (-1,1):
+        for i in range(120):
+            f=(i+rng.random())/120; r0=hairline(sg*(.02+f*1.75)); r0=norm(r0+[0,rng.uniform(-.022,.012),0]); d1=norm(r0+np.array([sg*(.05+.05*f),.16-.10*f,-.20-.10*f])*rng.uniform(.7,1.3)); d2=norm(r0+np.array([sg*(.09+.09*f),.24-.22*f,-.44-.16*f])*rng.uniform(.8,1.2))
+            lock(b,catmull([onhead(r0,.0001),onhead(norm(r0+d1),.0016),onhead(d1,.0030),onhead(d2,.0050)],9),rng.uniform(.0011,.0024),.0010,tint=tone()*.95,taper=(.12,.8,1,.9,.4),n=5)
     # curtain fringe: parted just off centre, sweeps over the forehead, lifts away at the cheekbone
     for sg in (-1,1):
         for i in range(12):

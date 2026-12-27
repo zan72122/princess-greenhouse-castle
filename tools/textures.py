@@ -52,7 +52,9 @@ def trim():
     n=1024; S=1.6; x,y=grid(n); f=fbm(x,y,3,3,6,31); g=fbm(x,y,48,48,4,32); p=ss(.16,.02,wor(x,y,60,60,33)[0])*ss(0,.4,fbm(x,y,9,9,2,34)); sh=ss(.13,.03,np.abs(fbm(x,y,6,14,4,35)))*.4
     h=f*.0012+g*.0007-p*.0022; save('trim',oklch(.835+f*.055+g*.022-p*.10-sh*.04,.030+f*.008+sh*.012,78+f*16),h,S,.66+g*.12+p*.15-f*.06,ns=1.0)
 def slate():
-    n=1024; S=1.0; x,y=grid(n); f=fbm(x,y,5,2,6,41); g=fbm(x,y,60,18,4,42); st=fbm(x,y,3,26,4,43); h=f*.002+np.round(st*3)*.0009+g*.0006; save('slate',oklch(.90+f*.08+g*.04,.012+np.abs(st)*.035,240+st*70),h,S,.50+g*.16+f*.10,ns=1.2)
+    # riven slate: broad cleft terraces that break along wandering edges, fine even grain, a little mineral bloom
+    n=1024; S=1.0; x,y=grid(n); f=fbm(x,y,4,3,6,41); g=fbm(x,y,110,110,3,42); w=fbm(x,y,14,12,4,43); t=(f+.16*w)*7; fl=np.floor(t); e=ss(.0,.16,t-fl); h=(fl+e)*.00055+f*.0012+g*.00022; bl=ss(.12,.5,fbm(x,y,7,7,5,44))
+    save('slate',oklch(.90+f*.07+g*.022+(e-1)*.05+bl*.03,.014+bl*.010,244-bl*60),h,S,.52+g*.10+bl*.14,ns=1.1)
 def oak():
     n=1024; S=.8; x,y=grid(n); w=fbm(x,y,3,1,4,51)*.10; rg=np.abs(((x+w)*13+fbm(x,y,6,1,3,52)*1.1)%1-.5)*2; fine=fbm(x,y,180,5,3,53); pore=ss(.15,.45,fbm(x,y,150,9,2,54)); h=-rg**3*.0007+fine*.0005-pore*.0008
     save('oak',oklch(.80-.20*rg**2.2+fine*.07-pore*.12,.058+rg*.018,66-rg*10+fine*6),h,S,.56+pore*.2+fine*.08,ns=1.2)

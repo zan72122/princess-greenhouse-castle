@@ -375,6 +375,8 @@ def gatehouse(b,z):
     # portcullis: bars run in side grooves, chain to a winch slot above
     for i in range(9): x=-1.1+2.2*i/8; P,F,U=sweep([(x,G0+2.35,z+.35),(x,G0+5.4,z+.35)],ring(.035,6)); b.add('iron_dark',P,F,U); P,F,U=lathe([(0,-.22),(.05,0),(0,.01)],6); b.add('iron_dark',P+[x,G0+2.33,z+.35],F,U)
     for y in (2.5,2.85,3.2): P,F,_=box((0,G0+y,z+.35),(2.66,.06,.05),.01); b.add('iron_dark',P,F)
+    for dz in (-.15,.15):                                                                                     # the grille drops through a slot between two ribs of the vault
+        rib=[(p[0]*.985,p[1]-.02,z+.35+dz) for p in arch_outline(2.5,3.5,'gothic',9,0,G0)[1:]]+[(-1.25*.985,G0,z+.35+dz)]; P,F,U=sweep(rib,rect_ring(.085,.055) if 'rect_ring' in globals() else ring(.075,6)); b.add('trim',P,F,U)
     for sg in (-1,1):                                                                                         # stone guides on the jambs: the grille slides between them
         for dz in (-.09,.09): P,F,_=box((sg*1.215,G0+1.75,z+.35+dz),(.10,3.5,.09),.015); b.add('trim',P,F)
     for sg in (-1,1):

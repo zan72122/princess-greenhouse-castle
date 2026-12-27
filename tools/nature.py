@@ -40,14 +40,25 @@ def cap(b, ring, cx, cz, y, nr, bump, seed, mat='ground'):
 
 def cypress(b, h=6.0, r=.62, n=1900):
     rod(b,'bark',[(0,-.4,0),(0,h*.35,0)],.10,7)
-    P,F,U=lathe([(.02,.35),(r*.62,.7),(r*.80,h*.28),(r*.62,h*.6),(.05,h*.93)],10); b.add('foliage',P,F,U*0+.3,tint=(.10,.17,.13))
+    P,F,U=lathe([(.02,.35),(r*.62,.7),(r*.80,h*.28),(r*.62,h*.6),(.05,h*.93)],10); b.add('foliage',P,F,U*0+.3,tint=(.24,.34,.26))
     for i in range(n):
-        t=(i+.5)/n; t=t**1.15; a=i*2.39996; y=.35+t*(h-.35); rr=r*(math.sin(min(1,t*1.02+.10)*math.pi)**.6)*(1-.35*t)*(1+.16*math.sin(a*3+y*2.2)); rr*=rng.uniform(.78,1.06); d=np.array([math.sin(a),1.6+rng.uniform(-.3,.5),math.cos(a)]); l=rng.uniform(.22,.40); q,f,u=leaf(l,l*.30,.3,.25,1,2); sh=.45+.55*(rr/max(r,.01)); b.add('foliage',xf(q,look(norm(d)),(math.sin(a)*rr,y,math.cos(a)*rr)),f,u,tint=jitter(np.array((.30,.46,.34))*sh,.18),crease=80)
+        t=(i+.5)/n; t=t**1.15; a=i*2.39996; y=.35+t*(h-.35); rr=r*(math.sin(min(1,t*1.02+.10)*math.pi)**.6)*(1-.35*t)*(1+.16*math.sin(a*3+y*2.2)); rr*=rng.uniform(.78,1.06); d=np.array([math.sin(a),1.6+rng.uniform(-.3,.5),math.cos(a)]); l=rng.uniform(.22,.40); q,f,u=leaf(l,l*.30,.3,.25,1,2); sh=.45+.55*(rr/max(r,.01)); b.add('foliage',xf(q,look(norm(d)),(math.sin(a)*rr,y,math.cos(a)*rr)),f,u,tint=jitter(np.array((.50,.66,.48))*sh,.18),crease=80)
 
-def bush(b, r=.7, n=420, col=(.40,.56,.34)):
-    P,F=icosphere(2); b.add('foliage',P*[r*.82,r*.62,r*.82]+[0,r*.45,0],F,np.zeros((len(P),2))+.3,tint=(.10,.17,.11),crease=80)
+def bush(b, r=.7, n=420, col=(.52,.68,.44)):
+    P,F=icosphere(2); b.add('foliage',P*[r*.82,r*.62,r*.82]+[0,r*.45,0],F,np.zeros((len(P),2))+.3,tint=(.17,.26,.18),crease=80)
     for i in range(n):
         z=1-1.55*(i+.5)/n; a=i*2.39996; s=math.sqrt(max(0,1-z*z)); d=np.array([s*math.sin(a),z,s*math.cos(a)]); k=1+.18*math.sin(a*2.1+z*5); l=rng.uniform(.13,.22); q,f,u=leaf(l,l*.55,.4,.2,1,2); b.add('foliage',xf(q,look(norm(d+rng.normal(0,.6,3)+[0,.3,0])),d*[r,r*.78,r]*k*rng.uniform(.86,1.03)+[0,r*.45,0]),f,u,tint=jitter(col,.22),crease=80)
+
+def shrub(b, n=520, col=(.52,.63,.38)):
+    # ledge scrub: several uneven lobes on woody stems, spilling outward (+Z) over the rock edge
+    L=[(np.array(c),np.array(e)) for c,e in (((0,.34,-.05),(.46,.36,.42)),((.42,.22,.12),(.34,.24,.30)),((-.40,.26,.05),(.36,.30,.30)),((.10,.06,.46),(.34,.20,.30)),((-.22,-.16,.62),(.22,.24,.16)),((.30,-.10,.58),(.18,.20,.14)))]
+    from greenhouse import rod
+    for c,e in L: rod(b,'bark',[(0,-.12,0),c*[.5,.7,.5]+[0,.03,0],c],.022,5,(.5,.42,.36))
+    w=np.array([np.prod(e)**(2/3) for _,e in L]); w=(w/w.sum()*n).astype(int)
+    for (c,e),m in zip(L,w):
+        for i in range(m):
+            z=1-1.8*(i+.5)/m; a=i*2.39996; s=math.sqrt(max(0,1-z*z)); d=np.array([s*math.sin(a),z,s*math.cos(a)]); k=rng.uniform(.62,1.0)*(1+.16*math.sin(a*3.1+z*6)); l=rng.uniform(.09,.17)
+            q,f,u=leaf(l,l*.42,.4,.2,1,2); b.add('foliage',xf(q,look(norm(d+rng.normal(0,.7,3)+[0,.35,.15])),d*e*k+c),f,u,tint=jitter(col,.26)*(.55+.45*k),crease=80)
 
 def tuft(b, n=16):
     for i in range(n):
@@ -96,15 +107,19 @@ def build(b, meta):
         if m>=900: break
     # outside the wall and on ledges: shrubs and wind-bent cypress rooted on real cliff vertices
     N=np.cross(np.roll(P,-1,1)-P, np.roll(P,-1,0)-P); N=norm(N); N=np.where((N*norm(P-[cx,0,cz])).sum(-1,keepdims=True)<0,-N,N)
-    J=[(i,j) for i in range(2,95) for j in range(520) if N[i,j,1]>.42]; rng.shuffle(J)
-    for (i,j) in J[:95]: I('bush',P[i,j]-[0,.18,0],rng.uniform(.45,1.1),rng.uniform(0,TAU))
+    J=[(i,j) for i in range(2,95) for j in range(520) if N[i,j,1]>.42]; rng.shuffle(J); outw=lambda p: math.atan2(p[0]-cx,p[2]-cz)
+    QJ=np.array([P[i,j] for i,j in J])
+    for (i,j) in J[:34]:                                                                                      # scrub grows in runs along a ledge, one big plant and smaller ones beside it
+        p=P[i,j]; I('shrub',p-[0,.12,0],rng.uniform(.8,1.25),outw(p)+rng.uniform(-.3,.3)); dd=np.linalg.norm((QJ-p)*[1,2.2,1],axis=1); near=np.flatnonzero((dd>.5)&(dd<2.6))
+        for q in rng.permutation(near)[:rng.integers(1,6)]: I('shrub',QJ[q]-[0,.10,0],rng.uniform(.28,.7),outw(QJ[q])+rng.uniform(-.5,.5))
+        for q in rng.permutation(near)[:rng.integers(3,9)]: I('tuft',QJ[q]-[0,.02,0],rng.uniform(1.2,2.4),rng.uniform(0,TAU))
     for j in rng.choice(520,46,False): 
         p=P[0,j]*.96+np.array([cx,G0,cz])*.04; 
-        if abs(p[0])>3.4 or p[2]<0: I('bush',(p[0],G0-.1,p[2]),rng.uniform(.4,.85),rng.uniform(0,TAU))
+        if abs(p[0])>3.4 or p[2]<0: I('shrub',(p[0],G0-.06,p[2]),rng.uniform(.5,1.05),outw(p)+rng.uniform(-.6,.6))
     for j in rng.choice(520,520,False)[:260]: p=P[0,j]*.965+np.array([cx,G0,cz])*.035; I('tuft',(p[0],G0-.03,p[2]),rng.uniform(1,2),rng.uniform(0,TAU))
     back=math.atan2(-d[0],-d[2])
     for i in range(9): a=back+math.pi+rng.uniform(-2.2,2.2); r=rng.uniform(3.7,5.1); I('cypress' if i<4 else 'bush',c+[math.sin(a)*r,-.05-c[1]+G0,math.cos(a)*r],rng.uniform(.6,1.0),a)
     for i in range(110): a=back+math.pi+rng.uniform(-2.5,2.5); r=rng.uniform(3.2,5.6); I('tuft',c+[math.sin(a)*r,-.03-c[1]+G0,math.cos(a)*r],rng.uniform(1,2),a)
     protos={}
-    for k,f in (('cypress',cypress),('bush',bush),('tuft',tuft)): protos[k]=Builder(); f(protos[k])
+    for k,f in (('cypress',cypress),('bush',bush),('shrub',shrub),('tuft',tuft)): protos[k]=Builder(); f(protos[k])
     meta['inst']=inst; return protos

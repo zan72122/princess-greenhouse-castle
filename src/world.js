@@ -26,10 +26,15 @@ export async function loadWorld(renderer, base, q, onProgress) {
     if (e.g.startsWith('princess:')) continue; const g = buildGeometry(e, buf);
     if (e.g.startsWith('proto:')) {
       let L = meta.inst.map((x, i) => ({ ...x, i })).filter(i => i.k === e.g.slice(6)); if (q.level < 2) L = L.filter((_, i) => i % 2 === 0); const im = new THREE.InstancedMesh(g, e.m === 'bark' ? barkInst(mats) : mats.foliage, L.length), M = new THREE.Matrix4(), IL = new Float32Array(L.length * 4), Y = new THREE.Vector3(0, 1, 0);
-      L.forEach((x, k) => { M.compose(new THREE.Vector3(...x.p), new THREE.Quaternion().setFromAxisAngle(Y, x.a), new THREE.Vector3(x.s, x.s, x.s)); im.setMatrixAt(k, M); const l = meta.instLight?.[x.i] || [.3, .3, .4, .8]; IL.set([l[0], l[1], l[2], l[3]], k * 4); });
+      L.forEach((x, k) => { M.compose(new THREE.Vector3(...x.p), new THREE.Quaternion().setFromAxisAngle(Y, x.a), new THREE.Vector3(x.s, x.s, x.s)); im.setMatrixAt(k, M); const l = meta.instLight?.[x.i] || [.3, .3, .4, .8]; const gt = (l[4] || 0) * 3.6; IL.set([l[0] + gt, l[1] + gt * .55, l[2] + gt * .24, l[3]], k * 4); });
       g.setAttribute('iLight', new THREE.InstancedBufferAttribute(IL, 4)); im.castShadow = e.g !== 'proto:tuft'; im.receiveShadow = true; im.frustumCulled = false; im.name = e.g; scene.add(im); continue;
     }
     if (e.g.startsWith('door:')) { const k = e.g.slice(5); const D = doors[k] || (doors[k] = new THREE.Group()); D.position.set(...meta.doors[k]); D.name = k; const mm = e.m === 'glass' ? mats.glass : dynMat(mats[e.m], e.m); const o = new THREE.Mesh(g, mm); o.castShadow = e.m !== 'glass'; o.receiveShadow = e.m !== 'glass'; o.name = k + ':' + e.m; D.add(o); scene.add(D); continue; }
+    if (e.m === 'glass') {                                                                                    // panes seen from within are drawn first, panes seen from outside over them
+      const P = g.attributes.position, ix = g.index.array, A = [], B = [], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+      for (let i = 0; i < ix.length; i += 3) { a.fromBufferAttribute(P, ix[i]); b.fromBufferAttribute(P, ix[i + 1]).sub(a); c.fromBufferAttribute(P, ix[i + 2]).sub(a); const n = b.cross(c); (n.dot(c.set(a.x, a.y - 2.6, a.z > 6.4 ? a.z - 5 : a.z)) > 0 ? B : A).push(ix[i], ix[i + 1], ix[i + 2]); }
+      [A, B].forEach((I, k) => { if (!I.length) return; const h = new THREE.BufferGeometry(); for (const n in g.attributes) h.setAttribute(n, g.attributes[n]); h.setIndex(I); h.computeBoundingSphere(); const o = new THREE.Mesh(h, mats.glass); o.name = 'glass'; o.renderOrder = k; scene.add(o); }); continue;
+    }
     const m = mats[e.m]; if (!m) { console.warn('no material', e.m); continue; }
     const o = new THREE.Mesh(g, m); o.name = e.m; o.castShadow = !noCast.has(e.m); o.receiveShadow = !['glass', 'lampglass', 'room'].includes(e.m); if (['wglass', 'stained', 'lampglass'].includes(e.m)) o.renderOrder = 2; scene.add(o);
   }
