@@ -76,7 +76,7 @@ def build(b, meta):
     cx,cz,rx,rz=PLAT; P=pinnacle(b,cx,cz,rx,rz,G0-.15,-66,520,150,.42,1); cap(b,P[0],cx,cz,G0,26,.16,21)
     e=np.array(meta['bridge_end']); d=np.array(meta['bridge_dir']); c=e+d*5.2; Q=pinnacle(b,c[0],c[2],6.0,6.6,G0-.15,-66,240,120,.75,2,.75); cap(b,Q[0],c[0],c[2],G0,14,.12,22)
     # paved approach laid through the ward
-    z0,z1=20.0,meta['gate_z']-1.4; P2=np.array([(x,G0+.19,z) for z in np.linspace(z0,z1,7) for x in (-1.7,-.6,.6,1.7)]); F2=grid_faces(7,4); n1=np.cross(P2[F2[0][1]]-P2[F2[0][0]],P2[F2[0][2]]-P2[F2[0][0]]); b.add('paving',P2,F2 if n1[1]>0 else F2[:,::-1],P2[:,[0,2]])
+    z0,z1=20.0,meta['gate_z']-1.4; P2=np.array([(x,G0+.19,z) for z in np.linspace(z0,z1,7) for x in (-1.7,-.6,.6,1.7)]); F2=grid_faces(7,4); n1=np.cross(P2[F2[0][1]]-P2[F2[0][0]],P2[F2[0][2]]-P2[F2[0][0]]); b.add('paving',P2,F2 if n1[1]>0 else F2[:,::-1],P2[:,[0,2]]); Pk,Fk,_=box((0,G0+.06,z1+.05),(3.44,.30,.16),.02); b.add('trim',Pk,Fk,tess=.8)            # stone kerb between the gate floor and the ward path
     # beyond the bridge the road opens into a small paved circle around a wayside star
     keepP=P; pv=c+d*.4; pv[1]=G0; A=np.linspace(0,TAU,37)[:-1]; rr=[0.01,.8,1.6,2.35]; P3=np.array([pv+[math.sin(t)*r,.10,math.cos(t)*r] for r in rr for t in A]); F3=grid_faces(4,36,True); n1=np.cross(P3[F3[40][1]]-P3[F3[40][0]],P3[F3[40][2]]-P3[F3[40][0]]); b.add('paving',P3,F3 if n1[1]>0 else F3[:,::-1],P3[:,[0,2]])
     kb=[pv+[math.sin(t)*2.40,.10,math.cos(t)*2.40] for t in A]; from greenhouse import rod; rod(b,'trim',kb,.10,8,closed=True)
