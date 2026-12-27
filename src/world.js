@@ -20,7 +20,7 @@ export async function loadWorld(renderer, base, q, onProgress) {
   const mats = makeMaterials(tex, q), sun = new THREE.DirectionalLight(new THREE.Color().setRGB(...LIGHT.sunColor.map(x => x / LIGHT.sunColor[0])), LIGHT.sunColor[0] * Math.PI);
   const c = new THREE.Vector3(2, -13, 9); sun.position.copy(ENV.uSun.value).multiplyScalar(90).add(c); sun.target.position.copy(c); sun.castShadow = true; const S = sun.shadow; S.mapSize.set(q.shadow, q.shadow); Object.assign(S.camera, { left: -37, right: 37, top: 33, bottom: -30, near: 10, far: 175 }); S.bias = -.0006; S.normalBias = .035; S.radius = 2.2; scene.add(sun, sun.target);
   const near = new THREE.DirectionalLight(0x000000, 0); near.castShadow = true; near.shadow.mapSize.set(q.shadow / 2, q.shadow / 2); Object.assign(near.shadow.camera, { left: -1.35, right: 1.35, top: 1.35, bottom: -1.35, near: .5, far: 46 }); near.shadow.bias = -.00012; near.shadow.normalBias = .006; near.shadow.radius = 1.6; scene.add(near, near.target);
-  const doors = {}, noCast = new Set(['glass', 'wglass', 'stained', 'lampglass', 'room', 'curtain', 'floor_gh', 'soil']);
+  const doors = {}, noCast = new Set(['glass', 'lampglass', 'curtain', 'floor_gh', 'soil']);
   for (const e of meta.meshes) {
     if (e.g === 'far') { scene.add(mountains(buildGeometry(e, buf))); continue; }
     if (e.g.startsWith('princess:')) continue; const g = buildGeometry(e, buf);
