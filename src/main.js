@@ -14,7 +14,7 @@ const LV = { low: 1, mid: 2, high: 3 }[Q.get('q')] || (mobile ? 1 : 3);
 const q = { level: LV, msaa: LV > 1 ? 4 : 2, aoDiv: LV > 2 ? 2 : 2, shadow: LV > 2 ? 4096 : 2048, aniso: LV > 1 ? 8 : 4, dpr: LV > 2 ? 2 : 1.5 };
 const canvas = document.getElementById('view'), renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: CAP });
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.info.autoReset = false;   // ACES + sRGB live in post.js
-renderer.transmissionResolutionScale = LV > 2 ? .75 : .5;
+renderer.transmissionResolutionScale = LV > 2 ? 1 : .5; U.uTS.value = 1 / renderer.transmissionResolutionScale;
 const cam = new THREE.PerspectiveCamera(38, 1, .1, 3000), ctl = new OrbitControls(cam, canvas); Object.assign(ctl, { enableDamping: true, dampingFactor: .06, minDistance: 1.2, maxDistance: 130, maxPolarAngle: Math.PI * .72, zoomSpeed: .8, rotateSpeed: .55 });
 const ui = CAP ? { progress() {}, ready() {}, fail: e => console.error(e), state() {}, say() {}, bind() {} } : new UI(); if (CAP) document.querySelectorAll('#hud,#start').forEach(e => e.remove()); const post = new Post(renderer, q); let W, game, scale = 1;
 function resize() { const w = CAP ? +(Q.get('w') || 1920) : innerWidth, h = CAP ? +(Q.get('h') || 1080) : innerHeight, d = CAP ? 1 : Math.min(devicePixelRatio, q.dpr) * scale; renderer.setPixelRatio(d); renderer.setSize(w, h, !CAP || true); post.size(Math.floor(w * d), Math.floor(h * d)); cam.aspect = w / h; cam.updateProjectionMatrix(); }

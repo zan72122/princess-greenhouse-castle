@@ -30,8 +30,10 @@ export class Game {
   constructor(W, cam, ctl, el, ui, cap) { Object.assign(this, { W, cam, ctl, el, ui, cap }); this.lamp = new Float32Array(8); this.on = new Array(8).fill(false); this.bloom = 0; this.bloomT = 0; this.door = 0; this.yaw = .3; this.raise = 0; this.raiseT = 0; this.pos = new THREE.Vector2(.2, 9.75); this.vel = new THREE.Vector2(); this.path = []; this.keys = new Set(); this.mode = 'castle'; this.fly = null; this.auto = false; this.look = [0, 0]; this.shadowClock = 0; this.time = 0; this.sound = new Sound(); }
   async init() { for (const k in this.W.doors) this.W.doors[k].traverse(o => { o.matrixAutoUpdate = true; }); this.nav = new Nav(this.W.meta.lamps); this.apply(); this.W.princess.set(this.pos.x, this.pos.y, this.yaw); if (!this.cap) this.bind(); }
   apply() {
-    U.uLampA.value.set(...this.lamp.slice(0, 4)); U.uLampB.value.set(...this.lamp.slice(4, 8)); for (let i = 0; i < 8; i++) this.W.flames.userData.set(i, this.lamp[i]); for (let i = 8; i < 12; i++) this.W.flames.userData.set(i, 1);
-    const f = this.W.flowers.u; f.uBloom.value = 1; f.uWave.value = this.bloom * 5.7; f.uGlow.value = Math.min(1, this.bloom * 1.1); U.uStar.value = this.bloom; U.uRoom.value = .85 + .35 * this.bloom;
+    U.uLampA.value.set(...this.lamp.slice(0, 4)); U.uLampB.value.set(...this.lamp.slice(4, 8)); for (let i = 0; i < 8; i++) this.W.flames.userData.set(i, this.lamp[i]);
+    const f = this.W.flowers.u; f.uBloom.value = 1; f.uWave.value = this.bloom * 5.7; f.uGlow.value = Math.min(1, this.bloom * 1.1); { const n = this.bloom * this.bloom * (3 - 2 * this.bloom), k = 1 + .30 * n; U.uNight.value.setRGB(1 - .29 * n, 1 - .26 * n, 1 - .10 * n);            // as the flowers wake, dusk leans into night; every flame and flower keeps its strength
+      U.uStar.value = this.bloom * k; U.uRoom.value = .85 * k; U.uWaveR.value = this.bloom * 100; const g = U.uGate.value = (.55 + .45 * Math.min(1, Math.max(0, (this.bloom * 100 - 38) / 12))) * k; for (let i = 8; i < 12; i++) this.W.flames.userData.set(i, g);
+      U.uLampA.value.multiplyScalar(k); U.uLampB.value.multiplyScalar(k); f.uGlow.value *= k; }
     this.W.doors.doorR.rotation.y = ease(this.door) * 1.75; this.W.doors.doorL.rotation.y = -ease(this.door) * 1.75;
   }
   /** fixed state for deterministic captures */

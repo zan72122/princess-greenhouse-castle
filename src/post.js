@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { SKY, COMMON, SUNCOL } from './glsl.js';
 import { ENV, CLOUD_Y, CLOUD_FN, cloudNoise } from './env.js';
+import { U } from './materials.js';
 const BAYER = 'float bay(vec2 p){ vec2 q=mod(floor(p),4.); vec2 a=mod(q,2.), b=floor(q*.5); float f1=a.x+a.y*2.-4.*a.x*a.y*.5*0.; float m1=mod(a.x*2.+a.y*3.,4.), m2=mod(b.x*2.+b.y*3.,4.); return (m1*4.+m2+.5)/16.; }';
 
 const VS = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }';
@@ -29,7 +30,7 @@ export class Post {
       void main(){ float z=lz(vUv),w=0.; vec2 s=vec2(0.); for(int i=-2;i<2;i++){ vec2 u=vUv+uDir*float(i); float k=exp(-max(0.,abs(lz(u)-z)-z*.012)/(z*.02+.03))+1e-4; s+=vec2(textureLod(tA,u,0.).r,textureLod(tS,u,0.).r)*k; w+=k; } gl_FragColor=vec4(s/w,0.,1.); }`, { uO: this.oA, tA: v(null), tS: v(null), tD: v(null), uDir: v(new THREE.Vector2()), uN: v(.1), uF: v(3000) });
     this.blur2 = mk(this.blur.fragmentShader.replace('textureLod(tS,u,0.).r', 'textureLod(tA,u,0.).g'), { ...THREE.UniformsUtils.clone(this.blur.uniforms), uO: this.oA });
     const lo = q.level < 2, NS = lo ? 46 : 72, SK = lo ? 1.55 : 1; this.vd = lo ? 3 : 2;                                  // every device gets the same cloud; light ones march coarser at a third of the resolution
-    this.vol = mk(/* glsl */`precision highp sampler3D; varying vec2 vUv; uniform sampler2D tD; uniform sampler3D tN; uniform mat4 uPI,uCW; uniform vec3 uCam; ${COMMON}${SKY}${CLOUD_FN}
+    this.vol = mk(/* glsl */`precision highp sampler3D; varying vec2 vUv; uniform sampler2D tD; uniform sampler3D tN; uniform mat4 uPI,uCW; uniform vec3 uCam,uStarCol; uniform float uStar; ${COMMON}${SKY}${CLOUD_FN}
       const float CY=${CLOUD_Y.toFixed(1)};
       float topY(vec2 x){ return CY+cloudH(x)-dot(x,x)*.0000042; }
       float depthIn(vec3 p,float top,float far){ vec3 q=p*vec3(.030,.040,.030)+vec3(uTime*.0016,0.,uTime*.0007); float a=texture(tN,q).r; float b=texture(tN,q*3.3+.37).g; return top-p.y+(a-.40)*9.5*(1.-far*.5)+(b-.36)*3.4*(1.-far); }
@@ -43,10 +44,10 @@ export class Post {
           if(d>0.){ float dn=min(1.,d*.30)*(1.-smoothstep(700.,890.,t)); float s1=max(0.,depthIn(p+uSun*2.6,topY(p.xz+uSun.xz*2.6),far)), s2=max(0.,depthIn(p+uSun*8.,topY(p.xz+uSun.xz*8.),far)); float occ=min(s1,6.)*.24+min(s2,9.)*.17; float hz=1.,s=17.; for(int k=0;k<4;k++){ hz=min(hz,1.-smoothstep(-2.5,6.5+s*.12,topY(p.xz+sd*s)-(p.y+s*sl))); s*=1.9; }
             float sunT=(.74*exp(-occ)+.26*exp(-occ*.24))*mix(.10,1.,hz); float up=exp(-d*.17), hgt=clamp((p.y-CY)/24.,0.,1.2);
             vec3 amb=mix(vec3(.070,.066,.185),vec3(.285,.225,.43),up)*(.55+.55*hgt)+vec3(.24,.085,.075)*az*az*up*(.35+.65*hgt);
-            vec3 e=sun*sunT*ph*.46+amb; float a=1.-exp(-dn*st*.42); C+=T*a*e; T*=1.-a; }
+            vec3 e=sun*sunT*ph*.46+amb; { float rr=length(p.xz); e+=uStarCol*(uStar*up*(.4+.6*sunT)*.34*smoothstep(28.,72.,rr)/(1.+rr*rr*.00013)); }                 /* the dome's own light skims the billows beyond the terrace's shadow */ float a=1.-exp(-dn*st*.42); C+=T*a*e; T*=1.-a; }
           t+=st; }
-        float al=1.-T; if(al<.003) return; al=min(1.,al*1.02); float dist=min(t,L); vec3 fogc=skyClear(normalize(vec3(v.x,max(v.y,.004)+.012,v.z)),0.); float f=1.-exp(-pow(dist/1250.,1.5)); C=mix(C,fogc*(1.-T),f); gl_FragColor=vec4(C,al); }`, { uO: this.oV, tD: v(null), tN: v(cloudNoise()), uPI: v(new THREE.Matrix4()), uCW: v(new THREE.Matrix4()), uCam: v(new THREE.Vector3()), uSun: ENV.uSun, uHeight: ENV.uHeight, uTime: ENV.uTime });
-    this.comp = mk(/* glsl */`varying vec2 vUv; uniform sampler2D tC,tA,tD; uniform mat4 uPI,uCW; uniform vec3 uCam; uniform float uAO,uVol,uN,uF; uniform sampler2D tV; uniform vec2 uHp,uO; ${COMMON}${SKY}
+        float al=1.-T; if(al<.003) return; al=min(1.,al*1.02); float dist=min(t,L); vec3 fogc=skyClear(normalize(vec3(v.x,max(v.y,.004)+.012,v.z)),0.); float f=1.-exp(-pow(dist/1250.,1.5)); C=mix(C,fogc*(1.-T),f); gl_FragColor=vec4(C,al); }`, { uStar: U.uStar, uStarCol: U.uStarCol, uO: this.oV, tD: v(null), tN: v(cloudNoise()), uPI: v(new THREE.Matrix4()), uCW: v(new THREE.Matrix4()), uCam: v(new THREE.Vector3()), uSun: ENV.uSun, uHeight: ENV.uHeight, uTime: ENV.uTime });
+    this.comp = mk(/* glsl */`varying vec2 vUv; uniform sampler2D tC,tA,tD; uniform mat4 uPI,uCW; uniform vec3 uCam; uniform float uAO,uVol,uN,uF,uStar; uniform vec3 uNight,uStarCol; uniform sampler2D tV; uniform vec2 uHp,uO; ${COMMON}${SKY}
       float lz(float d){ return uN*uF/(uF-d*(uF-uN)); }
       void main(){ vec4 c=texture2D(tC,vUv); float d=textureLod(tD,vUv,0.).x; vec2 as=textureLod(tA,vUv,0.).rg; vec3 col=min(c.rgb,vec3(26.)); vec4 p=uPI*vec4(vec3(vUv,d)*2.-1.,1.); vec3 w=(uCW*vec4(p.xyz/p.w,1.)).xyz, v=w-uCam; float L=length(v); v/=L;
         if(d<1.&&L<420.){ float a=mix(1.,as.x,uAO); float lum=dot(col,vec3(.3,.6,.1)); a=mix(a,1.,smoothstep(.9,3.5,lum)); col*=mix(vec3(.27,.25,.46),vec3(1.),a);                    // contact shade leans blue-violet
@@ -62,7 +63,14 @@ export class Post {
           for(int i=0;i<9;i++){ float k=exp(-min(12.,abs(Z[i]-zn)/(zn*.03+.05))-G[i])+1e-6; sn+=V[i]*k; wn+=k; k=exp(-min(12.,abs(Z[i]-zf)/(zf*.03+.05))-G[i])+1e-6; sf+=V[i]*k; wf+=k; }
           sn/=wn; sf/=wf;
           col+=(1.-cov)*(sf.rgb-bg*sf.a)+cov*(sn.rgb-col*sn.a); col=max(col,vec3(0.)); }
-        gl_FragColor=vec4(col,1.); }`, { uO: this.oV, tV: v(null), uHp: v(new THREE.Vector2()), uVol: v(0), uN: v(.1), uF: v(3000), tC: v(null), tA: v(null), tD: v(null), uPI: v(new THREE.Matrix4()), uCW: v(new THREE.Matrix4()), uCam: v(new THREE.Vector3()), uAO: v(1), uSun: ENV.uSun });
+        col*=uNight;
+        if(uStar>.003){ vec3 o=uCam-vec3(0.,3.0,0.); float len=d<1.?L:4000., far=smoothstep(10.,46.,length(o));                                                              // the lit greenhouse seen through its own moist air, and the halo it lends the evening around it
+          vec3 rs=vec3(1./6.2,1./9.2,1./6.2), oo=o*rs, vv=v*rs; float A=length(vv); vv/=A; float B=-dot(oo,vv), s2=1.-(dot(oo,oo)-B*B), hz=0., hm=0.;
+          if(s2>0.){ float s1=sqrt(s2), t0=max(-B,-s1), t1=min(len*A-B,s1); if(v.y<-1e-4) t1=min(t1,(.05-uCam.y)/v.y*A-B); else if(uCam.y<0.) t0=max(t0,(.05-uCam.y)/max(v.y,1e-4)*A-B);                  // density (1-r2)^2 dies away at the glass, so no edge shows
+            if(t1>t0){ vec2 q=vec2(t0,t1), q3=q*q*q, f=s2*s2*q-.6667*s2*q3+.2*q3*q*q; hz=(f.y-f.x)/A; hm=clamp((uCam.y+v.y*(B+clamp(0.,t0,t1))/A)/8.,0.,1.); } }
+          float tm=-dot(o,v), a5=sqrt(dot(o,o)-tm*tm+30.), hl=max(0.,(atan((len-tm)/a5)+atan(tm/a5))/a5-.045);
+          col+=uStar*(mix(.10,1.,far)*hz*.150*mix(vec3(1.12,.62,.27),uStarCol*1.05,smoothstep(.05,.75,hm))+far*hl*.17*mix(vec3(1.,.66,.40),uStarCol,.55)); }
+        gl_FragColor=vec4(col,1.); }`, { uStar: U.uStar, uNight: U.uNight, uStarCol: U.uStarCol, uO: this.oV, tV: v(null), uHp: v(new THREE.Vector2()), uVol: v(0), uN: v(.1), uF: v(3000), tC: v(null), tA: v(null), tD: v(null), uPI: v(new THREE.Matrix4()), uCW: v(new THREE.Matrix4()), uCam: v(new THREE.Vector3()), uAO: v(1), uSun: ENV.uSun });
     this.down = mk(/* glsl */`varying vec2 vUv; uniform sampler2D t; uniform vec2 px; uniform float uFirst; vec3 s(vec2 o){ vec3 c=texture2D(t,vUv+o*px).rgb; if(uFirst>.5){ float l=max(c.r,max(c.g,c.b)); c*=max(0.,l-1.15)/max(l,1e-4); c=c/(1.+l*.16);} return c; }
       void main(){ vec3 c=s(vec2(0.))*.125+(s(vec2(-2,2))+s(vec2(2,2))+s(vec2(-2,-2))+s(vec2(2,-2)))*.03125+(s(vec2(0,2))+s(vec2(-2,0))+s(vec2(2,0))+s(vec2(0,-2)))*.0625+(s(vec2(-1,1))+s(vec2(1,1))+s(vec2(-1,-1))+s(vec2(1,-1)))*.125; gl_FragColor=vec4(c,1.); }`, { t: v(null), px: v(new THREE.Vector2()), uFirst: v(0) });
     this.up = mk(/* glsl */`varying vec2 vUv; uniform sampler2D t; uniform vec2 px; uniform float k; void main(){ vec3 c=texture2D(t,vUv).rgb*4.; for(int i=0;i<4;i++){ vec2 o=i==0?vec2(1,0):i==1?vec2(-1,0):i==2?vec2(0,1):vec2(0,-1); c+=texture2D(t,vUv+o*px).rgb*2.; vec2 e=vec2(o.x+o.y,o.x-o.y); c+=texture2D(t,vUv+e*px).rgb; } gl_FragColor=vec4(c/16.*k,1.); }`, { t: v(null), px: v(new THREE.Vector2()), k: v(1) }, { blending: THREE.AdditiveBlending, transparent: true });

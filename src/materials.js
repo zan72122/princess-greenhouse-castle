@@ -20,20 +20,22 @@ float sunShade(){ float sh=1.;
 `; }
 export const U = {                                  // shared by every surface
   uTime: { value: 0 }, uLampA: { value: new THREE.Vector4() }, uLampB: { value: new THREE.Vector4() },
-  uStar: { value: 0 }, uRoom: { value: 1 }, uGate: { value: 1 },
+  uStar: { value: 0 }, uRoom: { value: 1 }, uGate: { value: 1 }, uWaveR: { value: 0 }, uNight: { value: new THREE.Color(1, 1, 1) }, uTS: { value: 1 },
   uCap: { value: 1e4 },
   uLampPos: { value: Array.from({ length: 8 }, () => new THREE.Vector3()) },
   uLampCol: { value: new THREE.Color(1.0, .56, .22) }, uStarCol: { value: new THREE.Color(.50, .82, 1.0) },
   uProbe: { value: new THREE.Color(.4, .35, .45) }, uProbeStar: { value: 0 },
 };
+/** the castle answers the greenhouse: window light rises as the ring of bloom light passes, dome first, bridge last */
+const ROOMW = 'float roomW(vec3 p){ return uRoom*(1.+.42*smoothstep(0.,9.,uWaveR-length(p-vec3(0.,3.,0.)))); }';
 const BAKE_SCALE = { stat: 2.4, lamp: 2.6, star: 2.2, room: 1.6, gate: 2.6 };
-export const LAMP_GAIN = 8.0, STAR_GAIN = 3.7, GATE_GAIN = 3.6;
+export const LAMP_GAIN = 8.0, STAR_GAIN = 5.2, GATE_GAIN = 3.6;
 
 const VERT_PARS = b => /* glsl */`
 attribute vec4 aTint; attribute float aW; varying vec4 vTint; varying float vAOp; float gAOv=1.; varying vec3 vWP; varying vec3 vWN;
 uniform float uTime;
 ${b ? `attribute vec4 bk0,bk1,bk2,bk3; varying vec4 vBk; varying float vSunV;
-uniform vec4 uLampA,uLampB; uniform float uStar,uRoom,uGate; uniform vec3 uLampCol,uStarCol;` : ''}
+uniform vec4 uLampA,uLampB; uniform float uStar,uRoom,uGate,uWaveR; uniform vec3 uLampCol,uStarCol; ${ROOMW}` : ''}
 `;
 const VERT_MAIN = b => /* glsl */`
 vTint=vec4(aTint.rgb,aW); vAOp=gAOv;
@@ -45,10 +47,10 @@ vTint=vec4(aTint.rgb,aW); vAOp=gAOv;
 ${b ? `{ vec4 l1=bk1*bk1*${BAKE_SCALE.lamp.toFixed(2)}, l2=bk2*bk2*${BAKE_SCALE.lamp.toFixed(2)};
  float lamp=(dot(l1,uLampA)+dot(l2,uLampB))*${LAMP_GAIN.toFixed(2)};
  vec3 st=bk0.rgb*bk0.rgb*${BAKE_SCALE.stat.toFixed(2)}; st*=1.+1.9*exp(-dot(st,vec3(.33))*6.5); vBk=vec4(st+uLampCol*lamp+uStarCol*(bk3.x*bk3.x*${BAKE_SCALE.star.toFixed(2)}*uStar*${STAR_GAIN.toFixed(2)})
-  +vec3(1.,.55,.24)*(bk3.y*bk3.y*${BAKE_SCALE.room.toFixed(2)}*uRoom*2.7+bk3.z*bk3.z*${BAKE_SCALE.gate.toFixed(2)}*uGate*${GATE_GAIN.toFixed(2)}),bk0.a); vSunV=bk3.w; }` : ''}
+  +vec3(1.,.55,.24)*(bk3.y*bk3.y*${BAKE_SCALE.room.toFixed(2)}*roomW(vWP)*2.7+bk3.z*bk3.z*${BAKE_SCALE.gate.toFixed(2)}*uGate*${GATE_GAIN.toFixed(2)}),bk0.a); vSunV=bk3.w; }` : ''}
 `;
 const FRAG_PARS = b => /* glsl */`
-varying vec4 vTint; varying float vAOp; varying vec3 vWP; varying vec3 vWN; uniform float uTime; uniform vec3 uLampPos[8]; uniform vec4 uLampA,uLampB; uniform vec3 uLampCol,uStarCol; uniform vec3 uProbe; uniform float uStar,uCap;
+varying vec4 vTint; varying float vAOp; varying vec3 vWP; varying vec3 vWN; uniform float uTime; uniform vec3 uLampPos[8]; uniform vec4 uLampA,uLampB; uniform vec3 uLampCol,uStarCol; uniform vec3 uProbe; uniform float uStar,uCap,uTS;
 ${b ? 'varying vec4 vBk; varying float vSunV;' : ''}
 ${COMMON}
 float gAO=1.; float gCav=1.;
@@ -79,7 +81,14 @@ export function patch(mat, o = {}) {
       : o.instProbe ? `{ vec3 e=getIBLIrradiance(geometryNormal); float lum=max(.05,dot(e,vec3(.33))); vec3 l=vIL.rgb; l*=1.+2.2*exp(-dot(l,vec3(.33))*5.); iblIrradiance+=(e/lum*.4+.6)*l*PI*gCav*gInner*(.72+.28*inverseTransformDirection(geometryNormal,viewMatrix).y); }`
       : 'iblIrradiance+=getIBLIrradiance(geometryNormal)*gCav*gAO;';
     const lampDiffuse = o.dynamic || o.lampDiffuse;
-    if (o.sharpGlass) f = f.replace('#include <transmission_fragment>', THREE.ShaderChunk.transmission_fragment.replace('material.roughness', '0.').replace('n, v,', 'normalize(mix(n,normalize(vWN)*sign(dot(vWN,v)+1e-6),.85)), v,'));
+    if (o.sharpGlass) f = f.replace('#include <transmission_fragment>', /* glsl */`
+#ifdef USE_TRANSMISSION
+ { material.transmission=transmission; material.transmissionAlpha=1.;                                  // a sheet 6 mm thick shifts what lies behind it by millimetres: look straight through, bent only by the ripple of the glass and its drawn edge
+   vec2 sz=transmissionSamplerSize*uTS, rp=(normal-nonPerturbedNormal).xy*sz.y*.016+(vUvW-.5)*gEdge*sz.y*.0016; rp=clamp(rp,-sz.y*.0016,sz.y*.0016);
+   vec4 tr=textureLod(transmissionSamplerMap,(gl_FragCoord.xy+rp)/sz,0.); vec3 v=normalize(cameraPosition-vWorldPosition), n=normalize(vWN)*sign(dot(vWN,v)+1e-6);
+   vec3 F=EnvironmentBRDF(n,v,material.specularColor,material.specularF90,material.roughness);
+   material.transmissionAlpha=tr.a; totalDiffuse=mix(totalDiffuse,(1.-F)*diffuseColor.rgb*vec3(.985,.998,.994)*tr.rgb,material.transmission); }
+#endif`);
     f = f.replace('#include <lights_fragment_maps>', /* glsl */`
 #if defined(RE_IndirectDiffuse) && defined(USE_ENVMAP)
   ${amb}
@@ -146,17 +155,17 @@ export function makeMaterials(tex, quality) {
   M.rock = std('rock', 'rock', 8, { shadowSide: THREE.DoubleSide }, { key: 'rock', ...TRIPLANAR(8) , color: 'diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),diffuseColor.rgb,.46)*vec3(1.02,.97,1.05); diffuseColor.rgb*=.74+.52*fbm3(vWP*.16); { float up=smoothstep(.45,.85,vWN.y+.25*(n3(vWP*1.7)-.5)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.115,.150,.055)*(.7+.7*n3(vWP*3.)),up*.8);} ' });
   M.ground = std('ground', 'ground', 3, {}, { color: 'diffuseColor.rgb*=(.75+.5*fbm3(vWP*.4))*2.1;' });
   M.wax = std('wax', null, 1, { roughness: .5 });
-  M.curtain = std('curtain', 'fabric', .25, { side: THREE.DoubleSide, roughness: .9 }, { color: 'diffuseColor.rgb*=vec3(.34,.060,.055);', emissive: 'totalEmissiveRadiance+=diffuseColor.rgb*vTint.w*uRoomF*1.3;', uniforms: { uRoomF: U.uRoom }, fragPars: 'uniform float uRoomF;' });
-  M.room = std('room', null, 1, { color: 0x5a3a1c, roughness: .9, envMapIntensity: .2 }, { fragPars: 'uniform float uRoomF;', uniforms: { uRoomF: U.uRoom }, emissive: 'totalEmissiveRadiance+=vec3(1.,.40,.105)*vTint.w*uRoomF*(.62+.62*n3(vWP*1.4));' });
+  M.curtain = std('curtain', 'fabric', .25, { side: THREE.DoubleSide, roughness: .9 }, { color: 'diffuseColor.rgb*=vec3(.34,.060,.055);', emissive: 'totalEmissiveRadiance+=diffuseColor.rgb*vTint.w*roomW(vWP)*1.3;', fragPars: 'uniform float uRoom,uWaveR; ' + ROOMW });
+  M.room = std('room', null, 1, { color: 0x5a3a1c, roughness: .9, envMapIntensity: .2 }, { fragPars: 'uniform float uRoom,uWaveR; ' + ROOMW, emissive: 'totalEmissiveRadiance+=vec3(1.,.40,.105)*vTint.w*roomW(vWP)*(.62+.62*n3(vWP*1.4));' });
   // leaded castle glazing: diamond quarries held in lead cames
   M.wglass = patch(new THREE.MeshPhysicalMaterial({ name: 'wglass', color: 0x9fb4bd, roughness: .10, metalness: 0, transparent: true, opacity: .34, depthWrite: true, envMapIntensity: 1.5 }), {
     baked: true, key: 'wglass', color: `diffuseColor.rgb*=.07; vec2 q=vec2(vUvW.x+vUvW.y*.62,vUvW.x-vUvW.y*.62)/.15; vec2 cell=floor(q), fq=abs(fract(q)-.5); float came=smoothstep(.435,.47,max(fq.x,fq.y)); float cid=h31(vec3(cell,3.)); diffuseColor.rgb*=.75+.5*cid; diffuseColor=mix(diffuseColor,vec4(.045,.047,.055,1.),came);`,
     rough: 'roughnessFactor=mix(roughnessFactor+.10*cid,.55,came);', normal: 'normal=normalize(normal+.055*vec3(cid-.5,h31(vec3(cell,7.))-.5,0.)*(1.-came));', vertPars: 'varying vec2 vUvW;', vert: 'vUvW=uv;', fragPars: 'varying vec2 vUvW;',
   });
   M.stained = patch(new THREE.MeshPhysicalMaterial({ name: 'stained', color: 0xffffff, roughness: .18, transparent: true, opacity: .82, envMapIntensity: 1.2 }), {
-    baked: true, key: 'stained', vertPars: 'varying vec2 vUvW;', vert: 'vUvW=uv;', fragPars: 'varying vec2 vUvW; uniform float uRoomF; vec3 vStCol;', uniforms: { uRoomF: U.uRoom },
+    baked: true, key: 'stained', vertPars: 'varying vec2 vUvW;', vert: 'vUvW=uv;', fragPars: 'varying vec2 vUvW; uniform float uRoom,uWaveR; vec3 vStCol; ' + ROOMW,
     color: `vec2 p=(vUvW-.5)*2.; float r=length(p), a=atan(p.y,p.x)/6.2831853; float ring=r<.20?0.:r<.44?1.:r<.70?2.:3.; float n=ring<.5?5.:ring<1.5?20.:ring<2.5?20.:40.; float k=floor(a*n), fa=abs(fract(a*n)-.5); float idc=h31(vec3(k,ring,2.)); float kk=mod(k+ring*3.,5.); vec3 pal=kk<1.?vec3(.90,.46,.14):kk<2.?vec3(.66,.13,.27):kk<3.?vec3(.27,.17,.60):kk<4.?vec3(.13,.40,.50):vec3(.74,.30,.42); if(ring<.5) pal=vec3(1.,.66,.26); float r0=ring<.5?0.:ring<1.5?.20:ring<2.5?.44:.70, r1=ring<.5?.20:ring<1.5?.44:ring<2.5?.70:1.; float mid=(r-r0)/(r1-r0); float vein=smoothstep(.035,.0,abs(fa-.12-.10*mid))*smoothstep(.1,.3,mid)*smoothstep(.95,.7,mid); pal=mix(pal*.72,pal+vec3(.16,.13,.09),smoothstep(.42,.05,fa)*smoothstep(.0,.45,mid)*smoothstep(1.,.55,mid))*(1.-.45*vein); float edge=max(smoothstep(.5-.018*n/6.28/max(r,.12)*.55,.5,fa),max(smoothstep(.012,.006,abs(r-.20)),max(smoothstep(.012,.006,abs(r-.44)),smoothstep(.012,.006,abs(r-.70))))); vStCol=pal*(.50+.7*idc)*(1.-edge); diffuseColor=vec4(vStCol*.06,.94);`,
-    emissive: 'totalEmissiveRadiance+=vStCol*vStCol*uRoomF*2.3*(1.-.35*r)*(.70+.6*n3(vWP*2.));',
+    emissive: 'totalEmissiveRadiance+=vStCol*vStCol*roomW(vWP)*2.3*(1.-.35*r)*(.70+.6*n3(vWP*2.));',
   });
   M.leaf = std('leaf', 'leaf', 1, { side: THREE.DoubleSide, roughness: 1.0 }, { lamps: false, color: 'diffuseColor.rgb*=vec3(.62,.80,.52)*mix(1.,.42,smoothstep(.5,3.2,dot(vBk.rgb,vec3(.33))));', ...LEAF_LIGHT });
   M.glass = glass(tex, true);
