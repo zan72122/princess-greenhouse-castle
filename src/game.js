@@ -27,7 +27,7 @@ class Nav {
 
 const CAMS = { castle: { pos: [38, 6.5, 66], at: [0, -7.6, 1.5], fov: 34, min: 14, max: 120 }, house: { pos: [9.5, 5.2, 17.5], at: [0, 2.6, 1.0], fov: 38, min: 3, max: 40 }, her: { off: [2.0, 1.55, 3.9], fov: 40, min: 1.2, max: 14 } };
 export class Game {
-  constructor(W, cam, ctl, el, ui, cap) { Object.assign(this, { W, cam, ctl, el, ui, cap }); this.lamp = new Float32Array(8); this.on = new Array(8).fill(false); this.bloom = 0; this.bloomT = 0; this.door = 0; this.yaw = .3; this.raise = 0; this.raiseT = 0; this.pos = new THREE.Vector2(.2, 9.75); this.vel = new THREE.Vector2(); this.path = []; this.keys = new Set(); this.mode = 'castle'; this.fly = null; this.auto = false; this.look = [0, 0]; this.shadowClock = 0; this.time = 0; this.sound = new Sound(); }
+  constructor(W, cam, ctl, el, ui, cap) { Object.assign(this, { W, cam, ctl, el, ui, cap }); this.lamp = new Float32Array(8); this.on = new Array(8).fill(false); this.bloom = 0; this.bloomT = 0; this.door = 0; this.yaw = .3; this.raise = 0; this.raiseT = 0; this.pos = new THREE.Vector2(.6, 9.4); this.vel = new THREE.Vector2(); this.path = []; this.keys = new Set(); this.mode = 'castle'; this.fly = null; this.auto = false; this.look = [0, 0]; this.shadowClock = 0; this.time = 0; this.sound = new Sound(); }
   async init() { for (const k in this.W.doors) this.W.doors[k].traverse(o => { o.matrixAutoUpdate = true; }); this.nav = new Nav(this.W.meta.lamps); this.apply(); this.W.princess.set(this.pos.x, this.pos.y, this.yaw); if (!this.cap) this.bind(); }
   apply() {
     U.uLampA.value.set(...this.lamp.slice(0, 4)); U.uLampB.value.set(...this.lamp.slice(4, 8)); for (let i = 0; i < 8; i++) this.W.flames.userData.set(i, this.lamp[i]);
@@ -37,7 +37,7 @@ export class Game {
     this.W.doors.doorR.rotation.y = ease(this.door) * 1.75; this.W.doors.doorL.rotation.y = -ease(this.door) * 1.75;
   }
   /** fixed state for deterministic captures */
-  pose(v) { this.lamp.fill(v.lamps ?? 0); this.bloom = v.bloom ?? 0; this.door = v.door ?? 0; this.pos.set(v.princess[0], v.princess[1]); this.apply(); const P = this.W.princess; P.set(v.princess[0], v.princess[1], v.princess[2] ?? 0, v.raise ?? 0, v.look?.[0] ?? 0, v.look?.[1] ?? 0); P.cloth(0, 0, 9); P.light(); }
+  pose(v) { this.lamp.fill(v.lamps ?? 0); this.bloom = v.bloom ?? 0; this.door = v.door ?? 0; this.pos.set(v.princess[0], v.princess[1]); this.apply(); const P = this.W.princess; P.set(v.princess[0], v.princess[1], v.princess[2] ?? 0, v.raise ?? 0, v.look?.[0] ?? 0, v.look?.[1] ?? 0); P.cloth(0, 0, 9); P.face(0, .25 + .75 * this.bloom, 9); P.light(); }
 
   // ---------------------------------------------------------------- input
   bind() {
@@ -57,16 +57,17 @@ export class Game {
   toLamp(i) { const l = this.W.meta.lamps[i], r = Math.hypot(l.base[0], l.base[2]), k = l.kind === 'ext' ? (r - 1.05) / r : (r - .95) / r; this.want = i; this.walk(l.base[0] * k, l.base[2] * k); }
   view(m, dur = 1.9) {
     this.mode = m; this.ui.state(this.on, m, this.auto); const c = CAMS[m], to = new THREE.Vector3(), at = new THREE.Vector3();
-    if (m === 'her') { at.set(this.pos.x, 1.12, this.pos.y); const [az, d] = this.portrait(); to.set(at.x + Math.sin(az) * d, 1.5, at.z + Math.cos(az) * d); this.greet = az + .32; } else { to.set(...c.pos); at.set(...c.at); if (innerWidth < innerHeight) to.sub(at).multiplyScalar(m === 'castle' ? 1.75 : 1.5).add(at); }
+    if (m === 'her') { at.set(this.pos.x, 1.12, this.pos.y); const [az, d] = this.portrait(); to.set(at.x + Math.sin(az) * d, 1.5, at.z + Math.cos(az) * d); this.greet = az - .20; } else { to.set(...c.pos); at.set(...c.at); if (innerWidth < innerHeight) to.sub(at).multiplyScalar(m === 'castle' ? 1.75 : 1.5).add(at); }
     this.ctl.minDistance = c.min; this.ctl.maxDistance = c.max * (innerWidth < innerHeight ? 1.4 : 1); this.ctl.maxPolarAngle = m === 'castle' ? Math.PI * .70 : Math.PI * .545;
     if (!dur) { this.cam.position.copy(to); this.ctl.target.copy(at); this.cam.fov = c.fov; this.cam.updateProjectionMatrix(); this.fly = null; } else this.fly = { t: 0, dur, p0: this.cam.position.clone(), a0: this.ctl.target.clone(), p1: to, a1: at, f0: this.cam.fov, f1: c.fov };
   }
   /** where to stand for a portrait: on her floor, clear of posts and rail, the low sun raking across her face */
   portrait() {
-    const [px, pz] = [this.pos.x, this.pos.y], sun = Math.atan2(this.W.meta.sun[0], this.W.meta.sun[2]), inside = Math.hypot(px, pz) < 6, wrap = a => Math.abs(((a + Math.PI) % TAU + TAU) % TAU - Math.PI); let best = [this.yaw, 3], bs = -1e9;
-    for (let k = 0; k < 48; k++) for (const d of inside ? [3.2, 2.7, 2.2] : [4.3, 3.6, 3.0]) {
-      const a = k / 48 * TAU; let ok = true; for (const t of [.35, .7, 1]) { const x = px + Math.sin(a) * d * t, z = pz + Math.cos(a) * d * t, r = Math.hypot(x, z); if (inside ? r > 5.0 || (r < 2.6 && t > .6) : r > 10.0 || r < 7.0 || (Math.abs(x) < 1.7 && z > 0 && z < 8.6)) ok = false; for (const [ox, oz, or] of this.nav.obst) if (Math.hypot(x - ox, z - oz) < or + .30) ok = false; }
-      const s = (ok ? 0 : -50) - Math.abs(wrap(a - sun) - .85) * 1.1 - wrap(a - this.yaw) * .25 + d * .35; if (s > bs) { bs = s; best = [a, d]; } }
+    const [px, pz] = [this.pos.x, this.pos.y], sun = Math.atan2(this.W.meta.sun[0], this.W.meta.sun[2]), inside = Math.hypot(px, pz) < 6, wrap = a => Math.abs(((a + Math.PI) % TAU + TAU) % TAU - Math.PI), open = this.door > .1; let best = [this.yaw, 3], bs = -1e9;
+    for (let k = 0; k < 72; k++) for (const d of inside ? [3.2, 2.8, 2.4] : [4.2, 3.8, 3.3, 2.9, 2.5]) {
+      const a = k / 72 * TAU; let pen = 0; for (const t of [.3, .5, .7, .85, 1]) { const x = px + Math.sin(a) * d * t, z = pz + Math.cos(a) * d * t, r = Math.hypot(x, z), over = r - (inside ? 5.0 : 10.05); if (over > 0) pen += over * 20 + 1;
+        if (inside ? r < 2.6 && t > .6 : r < 7.4 || (Math.abs(x) < 1.7 && z > 0 && z < (open ? 9.15 : 8.3))) pen += 6; for (const [ox, oz, or] of this.nav.obst) { const q = or + (t > .6 ? .55 : .35) - Math.hypot(x - ox, z - oz); if (q > 0) pen += q * 12 + 1; } }
+      const s = -pen - Math.abs(wrap(a - sun) - .85) * 1.1 - wrap(a - this.yaw) * .2 + d * .35; if (s > bs) { bs = s; best = [a, d]; } }
     return best;
   }
   tour() { this.auto = !this.auto; if (this.auto) { if (this.on.every(Boolean)) this.reset(); if (this.mode === 'castle') this.view('house'); this.wait = .2; } else this.path = []; this.ui.state(this.on, this.mode, this.auto); }
@@ -93,7 +94,7 @@ export class Game {
     let cl = null, cd = 1.62; this.W.meta.lamps.forEach((l, i) => { const d = Math.hypot(l.base[0] - nx, l.base[2] - nz); if (!this.on[i] && !this.done && d < cd && (l.kind === 'int') === (Math.hypot(nx, nz) < 6)) { cd = d; cl = i; } }); if (cl !== null && this.raise < .3) this.light(this.faceLamp = cl);
     if (this.raiseT > 0) { this.raiseT -= dt; const l = this.W.meta.lamps[this.faceLamp]; yawT = Math.atan2(l.base[0] - nx, l.base[2] - nz) + .25; } this.raise = damp(this.raise, this.raiseT > 0 ? 1 : 0, 5, dt); let dy = ((yawT - this.yaw + Math.PI) % TAU + TAU) % TAU - Math.PI; this.yaw += dy * (1 - Math.exp(-5.5 * dt));
     let hy = clamp(dy * .5, -.4, .4), hp = this.raise * -.22 + Math.sin(this.time * .7) * .015; if (this.bloomT && this.bloom < .98) hp = -.18; hy += Math.sin(this.time * .43) * .05 * (v < .1 ? 1 : 0); this.look[0] = damp(this.look[0], hy, 4, dt); this.look[1] = damp(this.look[1], hp, 4, dt);
-    P.set(nx, nz, this.yaw, ease(clamp(this.raise, 0, 1)), this.look[0], this.look[1]); P.cloth(this.vel.x, this.vel.y, dt); P.light(); this.W.dirty.near = true;
+    P.set(nx, nz, this.yaw, ease(clamp(this.raise, 0, 1)), this.look[0], this.look[1]); P.cloth(this.vel.x, this.vel.y, dt); P.face(this.time, this.bloomT ? 1 : this.raise > .3 ? .15 : .30, dt); P.light(); this.W.dirty.near = true;
     for (let i = 0; i < 8; i++) { const t = this.on[i] ? 1 : 0, f = this.on[i] ? 1 + .05 * Math.sin(this.time * 7.3 + i * 2) * Math.sin(this.time * 3.1 + i) : 0; this.lamp[i] = damp(this.lamp[i], f * t, this.on[i] ? 3.2 : 2.2, dt); } this.bloom = this.bloomT ? Math.min(1, this.bloom + dt / 5.2) : Math.max(0, this.bloom - dt / 2.2); this.apply();
     // camera flights and follow
     if (this.fly) { const F = this.fly; F.t = Math.min(1, F.t + dt / F.dur); const e = ease(F.t); if (this.mode === 'her') F.a1.set(nx, 1.12, nz); this.cam.position.lerpVectors(F.p0, F.p1, e); this.cam.position.y += Math.sin(e * Math.PI) * Math.min(6, F.p0.distanceTo(F.p1) * .06); this.ctl.target.lerpVectors(F.a0, F.a1, e); this.cam.fov = F.f0 + (F.f1 - F.f0) * e; this.cam.updateProjectionMatrix(); if (F.t >= 1) this.fly = null; }

@@ -14,7 +14,7 @@ def vn(x,y,z):
 @nb.njit(fastmath=True)
 def fb(x,y,z,o):
     a=.5;s=0.;t=0.
-    for _ in range(o): s+=a*vn(x,y,z);t+=a;a*=.5;x=x*2.03+11.3;y=y*2.03+5.7;z=z*2.03+3.1
+    for _ in range(o): s+=a*vn(x,y,z);t+=a;a*=.5;x,y,z=(.36*x+.48*y-.80*z)*2.03+11.3,(-.80*x+.60*y)*2.03+5.7,(.48*x+.64*y+.60*z)*2.03+3.1         # each octave turned, so no lattice shows
     return s/t
 B0,B1=900.,3300.
 @nb.njit(fastmath=True)
@@ -47,13 +47,13 @@ def render(W,H,S,K,seed):
             if dy>.012:
                 t0=B0/dy; t1=min(B1/dy,52000.)
                 if t1>t0:
-                    n=int(56+80*min(1.,(t1-t0)/16000.)); ds=(t1-t0)/n; T=1.; Lr=Lg=Lb=0.; jt=h3(r*7+seed,c*13,5); dist=0.;wt=0.
+                    n=int(120+150*min(1.,(t1-t0)/16000.)); ds=(t1-t0)/n; T=1.; Lr=Lg=Lb=0.; jt=h3(r*7+seed,c*13,5); dist=0.;wt=0.
                     for i in range(n):
-                        s=t0+(i+jt)*ds; x,y,z=dx*s,dy*s,dz*s; d=dens(x,y,z,6)
+                        s=t0+(i+jt)*ds; x,y,z=dx*s,dy*s,dz*s; d=dens(x,y,z,8)
                         if d>0:
                             od=0.;ls=70.
                             for q2 in range(5): xx=ls*(1.35**q2-0.35); od+=dens(x+S[0]*xx*1.6,y+S[1]*xx*1.6,z+S[2]*xx*1.6,4 if q2<3 else 3)*ls*(1.6+.5*q2)
-                            hh=(y-B0)/(B1-B0); ph1=.30+.9*g**5+.5*g**24; be=math.exp(-od*.9)+.38*math.exp(-od*.22); pw=1-math.exp(-d*380.)
+                            hh=(y-B0)/(B1-B0); ph1=.30+.9*g**5+.5*g**24+1.7*g**9*math.exp(-od*2.2); be=math.exp(-od*.9)+.38*math.exp(-od*.22); pw=1-math.exp(-d*380.)
                             sr=(5.4*be*pw*ph1+.08*w+.115+.10*hh); sg=(2.25*be*pw*ph1+.03*w+.095+.09*hh); sb=(1.05*be*pw*ph1+.03*w+.225+.14*hh)
                             a2=1-math.exp(-d*ds); Lr+=T*a2*sr;Lg+=T*a2*sg;Lb+=T*a2*sb; dist+=T*a2*s; wt+=T*a2; T*=1-a2
                             if T<.01: break

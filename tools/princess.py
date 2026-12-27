@@ -13,32 +13,34 @@ def ell(p,c,r): r=np.asarray(r,float); q=(p-np.asarray(c))/r; k0=np.linalg.norm(
 def cap(p,a,b,ra,rb=None):
     a=np.asarray(a,float);b=np.asarray(b,float);rb=ra if rb is None else rb; ba=b-a; t=np.clip(((p-a)@ba)/(ba@ba),0,1); return np.linalg.norm(p-a-t[...,None]*ba,axis=-1)-(ra+(rb-ra)*t)
 def mir(p): q=p.copy(); q[...,0]=np.abs(q[...,0]); return q
+HL0,HL1=-.005,.285                                                                        # hairline height over the forehead: constant + slope toward the front
+SC=np.array([0,1.527,-.014])
 EY=np.array([.0335,1.4800,.0600]); ER=.0240                                              # eyeball centre / radius
-EW=.0200
-def lidu(x): return .0077*(1-np.abs(np.clip((x+.0010)/EW,-1,1))**2.5)
-def lidd(x): return -.0092*(1-np.abs(np.clip((x-.0025)/EW,-1,1))**2.2)
+EW=.0208
+def lidu(x): return .0092*(1-np.abs(np.clip((x+.0010)/EW,-1,1))**2.4)
+def lidd(x): return -.0093*(1-np.abs(np.clip((x-.0025)/EW,-1,1))**2.3)
 def almond(q):
     """signed distance-like value of the lid opening in the front plane; outer corner lifts slightly"""
     x=(q[...,0]-EY[0]); y=(q[...,1]-EY[1])-.085*x; w=EW; up=lidu(x); dn=lidd(x); return np.maximum(np.maximum(y-up,dn-y),np.abs(x)-w)
 def head(p):
     m=mir(p); d=ell(p,(0,1.527,-.014),(.0770,.0850,.0955)); d=smin(d,ell(p,(0,1.487,.018),(.0660,.0830,.0680)),.03); d=smin(d,ell(p,(0,1.538,.032),(.0560,.0460,.0470)),.03)
     d=smin(d,ell(m,(.0310,1.4500,.0430),(.0258,.0270,.0305)),.028)                      # cheeks
-    d=smin(d,cap(m,(.0425,1.454,.004),(.0070,1.4055,.0575),.0138,.0100),.036); d=smin(d,ell(p,(0,1.4065,.0665),(.0112,.0110,.0120)),.022)  # jaw line, chin
+    d=smin(d,cap(m,(.0385,1.4520,.008),(.0060,1.4075,.0560),.0125,.0105),.044); d=smin(d,ell(p,(0,1.4075,.0655),(.0120,.0112,.0118)),.026)  # jaw line, chin
     d=smax(d,-ell(m,(.0345,1.4850,.1110),(.0250,.0170,.0250)),.024)                      # orbit
     lid=np.linalg.norm(m-EY,axis=-1)-(ER+.0014); d=smin(d,lid,.0065)
-    d=smin(d,cap(p,(0,1.4900,.0775),(0,1.4610,.0890),.0045,.0052),.017); d=smin(d,ell(p,(0,1.4560,.0905),(.0064,.0060,.0070)),.0120); d=smin(d,ell(m,(.0064,1.4538,.0845),(.0042,.0042,.0058)),.0085)
+    d=smin(d,cap(p,(0,1.4920,.0775),(0,1.4625,.0890),.0040,.0044),.0150); d=smin(d,ell(p,(0,1.4575,.0912),(.0058,.0054,.0064)),.0090); d=smin(d,ell(m,(.0066,1.4550,.0846),(.0040,.0040,.0056)),.0060)
     d=smin(d,ell(p,(0,1.4290,.0735),(.0205,.0125,.0125)),.012)                           # muzzle under the lips
-    crv=1.4290+.0044*np.clip(m[...,0]/.0195,0,1.3)**2                                    # smiling lip line
+    crv=1.4290+.0052*np.clip(m[...,0]/.0195,0,1.3)**2                                    # smiling lip line
     pu=np.stack([m[...,0],p[...,1]-crv,p[...,2]],-1)
-    d=smin(d,ell(pu,(.0062,.0030,.0822),(.0150,.0036,.0058)),.0032); d=smin(d,ell(pu,(0,-.0042,.0824),(.0142,.0044,.0062)),.0036)
+    d=smin(d,ell(pu,(.0058,.0032,.0824),(.0148,.0038,.0060)),.0028); d=smin(d,ell(pu,(0,-.0046,.0828),(.0138,.0048,.0066)),.0030)
     gro=np.maximum(np.hypot(pu[...,1],np.maximum(0,.0850-p[...,2])*.5)-.0006,pu[...,0]-.0180); d=smax(d,-gro,.0030)
     d=smin(d,ear(m),.006)
     return d
 def ear(m): q=m-np.array([.0760,1.4770,-.0060]); a=-.35; c,s=math.cos(a),math.sin(a); x=q[...,0]*c-q[...,2]*s; z=q[...,0]*s+q[...,2]*c; e=np.stack([x,q[...,1],z],-1); d=ell(e,(0,0,0),(.0060,.0270,.0165)); return smax(d,-ell(e,(.0065,.003,.002),(.0050,.0180,.0095)),.004)
 def torso(p):
-    m=mir(p); d=cap(p,(0,1.425,-.014),(0,1.300,-.026),.0365,.0405); d=smin(d,cap(m,(.020,1.318,-.030),(.135,1.262,-.028),.030,.038),.045); d=smin(d,ell(p,(0,1.180,-.022),(.128,.145,.080)),.05); d=smin(d,ell(m,(.150,1.255,-.026),(.043,.040,.042)),.04)
+    m=mir(p); d=cap(p,(0,1.430,-.019),(0,1.300,-.029),.0288,.0325); d=smin(d,cap(m,(.018,1.322,-.036),(.135,1.262,-.028),.026,.038),.050); d=smin(d,ell(p,(0,1.180,-.022),(.128,.145,.080)),.05); d=smin(d,ell(m,(.150,1.255,-.026),(.043,.040,.042)),.04)
     d=smin(d,cap(m,(.014,1.289,.018),(.128,1.281,.002),.0062,.0075),.022)               # collar bones
-    d=smax(d,-ell(p,(0,1.300,.040),(.0110,.0100,.0120)),.020); d=smin(d,cap(m,(.018,1.30,.012),(.044,1.420,-.020),.0065,.009),.026)
+    d=smax(d,-ell(p,(0,1.300,.040),(.0110,.0100,.0120)),.020); d=smin(d,cap(m,(.0125,1.292,.012),(.0400,1.428,-.026),.0058,.0090),.013)
     d=smin(d,ell(m,(.055,1.160,.036),(.052,.050,.046)),.035); return d
 def finger(p,a,dirs,lens,r0,r1):
     d=None; q=np.asarray(a,float); n=len(lens)
@@ -50,8 +52,14 @@ def arm(p,sh,el,wr,pd,pn,curl,thumb=1,s=1.0,grip=False):
     d=cap(p,sh,el,.0355,.0262); d=smin(d,cap(p,el,wr,.0262,.0182),.010); d=smin(d,cap(p,el*.80+wr*.20,el*.45+wr*.55,.0272,.0225),.020)
     pc=wr+pd*.045; Mx=np.stack([sd,pd,pn],1); q=(p-pc)@Mx; d=smin(d,ell(q,(0,0,0),(.0310,.0440,.0135)),.018)
     for i,(o,l) in enumerate(zip((.0215,.0075,-.0070,-.0205),(.92,1.02,.96,.78))):
-        a=wr+pd*(.080-abs(i-1.2)*.004)+sd*o; c=curl[i]; D=[pd*math.cos(c*k)+pn*math.sin(c*k)+sd*o*(.9-.5*k*.5) for k in (.45,1.25,2.0)]; d=smin(d,finger(p,a,D,[.034*l,.023*l,.019*l],.0082,.0062),.006)
+        a=wr+pd*(.080-abs(i-1.2)*.004)+sd*o; d=smin(d,ell((p-a+pn*.0045)@Mx,(0,0,0),(.0070,.0085,.0062)),.0050); c=curl[i]; D=[pd*math.cos(c*k)+pn*math.sin(c*k)+sd*o*(.9-.5*k*.5) for k in (.45,1.25,2.0)]; d=smin(d,finger(p,a,D,[.034*l,.023*l,.019*l],.0082,.0062),.006)
     a=wr+pd*.022+sd*.024; D=[pd*.72+sd*.62+pn*.30,pd*.86+sd*(.05 if grip else .25)+pn*(.65 if grip else .30),pd*.80-sd*.15+pn*.75]; d=smin(d,finger(p,a,D,[.036,.027,.022],.0098,.0072),.010); return d
+def nails(b,wr,pd,pn,curl,thumb=1):
+    wr=np.asarray(wr,float); pd=norm(pd); pn=norm(np.asarray(pn,float)-np.dot(pn,pd)*pd); sd=np.cross(pd,pn)*thumb
+    for i,(o,l) in enumerate(zip((.0215,.0075,-.0070,-.0205),(.92,1.02,.96,.78))):
+        q=wr+pd*(.080-abs(i-1.2)*.004)+sd*o
+        for k,L in zip((.45,1.25,2.0),(.034*l,.023*l,.019*l)): c=curl[i]*k; e=norm(pd*math.cos(c)+pn*math.sin(c)+sd*o*(.9-.5*k*.5)); q=q+e*L
+        bk=norm(pd*math.sin(c)-pn*math.cos(c)); s=norm(np.cross(e,bk)); P,F=icosphere(2); V=P*[.0043,.0066,.0013]; b.add('skin',V@np.stack([s,e,bk])+q-e*.0012+bk*.0054,F if np.dot(np.cross(s,e),bk)>0 else F[:,::-1],tint=(.90,.56,.55),crease=60)
 # pose: the right hand offers the lamplighter's wand, the left lifts away from the skirt
 SR=np.array([-.150,1.252,-.026]); ELR=np.array([-.262,1.030,.050]); WRR=np.array([-.205,1.075,.262]); PDR=norm([.22,.20,.95]); PNR=norm([.80,.18,-.20])
 SL=np.array([.150,1.252,-.026]); ELL=np.array([.262,1.018,-.045]); WRL=np.array([.375,.868,.085]); PDL=norm([.62,-.42,.52]); PNL=norm([-.30,-.90,-.15])
@@ -74,8 +82,10 @@ def skin_color(P):
     m=mir(P); base=okl(.865,.045,50); C=np.tile(base,(len(P),1)); mixc=lambda c,w: C*(1-w[:,None])+np.asarray(c)*w[:,None]
     front=sm(.02,.06,P[:,2])*sm(1.36,1.39,P[:,1]); ck=np.exp(-(((m[:,0]-.043)/.019)**2+((P[:,1]-1.4475)/.0125)**2))*front; C=mixc(okl(.745,.115,22),ck*.55)
     nt=np.exp(-((P[:,0]/.012)**2+((P[:,1]-1.455)/.010)**2))*front; C=mixc(okl(.77,.09,34),nt*.35)
-    crv=1.4290+.0044*np.clip(m[:,0]/.0195,0,1.3)**2; yy=P[:,1]-crv; q_=np.clip(m[:,0]/.0205,0,1); bow=.0068*(1-q_**2.2)-.0014*np.exp(-(m[:,0]/.0028)**2); low=-.0086*(1-np.clip(m[:,0]/.0188,0,1)**2.2); w=sm(-.0012,.0010,np.minimum(bow-yy,yy-low))*sm(.0212,.0185,m[:,0])*front; C=mixc(okl(.665,.112,18),w*.82); C=mixc(okl(.42,.10,20),np.exp(-(yy/.0010)**2)*sm(.0205,.015,m[:,0])*front*.62); ns=np.exp(-(((m[:,0]-.0042)/.0019)**2+((P[:,1]-1.4502)/.0010)**2))*front; C=mixc(okl(.52,.08,30),ns*.6); lc=np.exp(-((almond(np.stack([m[:,0],P[:,1]-.0040,P[:,2]],-1)))/.0007)**2)*front*(P[:,1]>EY[1]+.004); C=mixc(okl(.60,.07,30),lc*.55)
+    crv=1.4290+.0052*np.clip(m[:,0]/.0195,0,1.3)**2; yy=P[:,1]-crv; q_=np.clip(m[:,0]/.0205,0,1); bow=.0072*(1-q_**2.2)-.0014*np.exp(-(m[:,0]/.0028)**2); low=-.0096*(1-np.clip(m[:,0]/.0188,0,1)**2.2); w=sm(-.0012,.0010,np.minimum(bow-yy,yy-low))*sm(.0212,.0185,m[:,0])*front; C=mixc(okl(.615,.140,17),w*.88); C=mixc(okl(.42,.10,20),np.exp(-(yy/.0010)**2)*sm(.0205,.015,m[:,0])*front*.62); ns=np.exp(-(((m[:,0]-.0040)/.0020)**2+((P[:,1]-1.4518)/.0011)**2))*front; C=mixc(okl(.52,.08,30),ns*.6); lc=np.exp(-((almond(np.stack([m[:,0],P[:,1]-.0040,P[:,2]],-1)))/.0007)**2)*front*(P[:,1]>EY[1]+.004); C=mixc(okl(.60,.07,30),lc*.55)
     a=almond(np.stack([m[:,0],P[:,1],P[:,2]],-1)); sh=np.exp(-((np.maximum(a,0))/.0050)**2)*front*(P[:,1]>EY[1]-.002); C=mixc(okl(.62,.085,28),sh*.48); lin=np.exp(-((a)/.0011)**2)*front*(P[:,1]>EY[1]+.0008); C=mixc(okl(.24,.04,30),lin*.85)
+    vd=norm(P-SC); hh=vd[:,1]-(HL0+HL1*vd[:,2]-.55*np.abs(vd[:,0])**2.2); C=mixc(okl(.56,.085,42),np.exp(-(np.maximum(0,-hh)/.085)**2)*sm(1.47,1.50,P[:,1])*(vd[:,2]>0)*.40)
+    C=mixc(okl(.70,.115,28),sm(.0735,.0800,m[:,0])*sm(1.44,1.45,P[:,1])*sm(1.515,1.505,P[:,1])*.45); C=mixc(okl(.66,.085,32),sm(1.405,1.392,P[:,1])*sm(1.335,1.375,P[:,1])*sm(.070,.050,P[:,2])*sm(-.03,.02,P[:,2])*.42)
     return np.clip(C,0,1)
 
 def add_mesh(b,mat,V,F,N,tint,w=0.0,UV=None):
@@ -103,8 +113,8 @@ def brow(b):
     for sg in (-1,1):
         Q=[]
         for t in np.linspace(0,1,22): Q.append(project(np.array([.0135+.0375*t,1.5050+.0072*math.sin(min(1,t*1.12)*math.pi*.60)-.0066*max(0,t-.60)/.40,.12]),(0,0,-1))+[0,0,.0003])
-        Q=np.array(Q); lock(b,Q*[sg,1,1],.0017,.0006,mat='lash',tint=(6.6,4.3,2.8),taper=(.22,.85,1.0,.85,.55,.08),n=8,flat=np.tile([sg*.25,0.,1.],(22,1)))
-        for i in range(9): p=Q[1+i]; d=norm(np.array([.55,.75-.05*i,0.])); q=np.array([p-d*.0014,p+d*.0012,p+d*.0034]); q=np.array([project(v+[0,0,.02],(0,0,-1))+[0,0,.0006] for v in q]); rod(b,'lash',q*[sg,1,1],.00036,4,scale=[.8,1,.15],tint=(6.6,4.3,2.8))
+        Q=np.array(Q); lock(b,Q*[sg,1,1],.0021,.0005,mat='lash',tint=(7.6,5.2,3.5),taper=(.35,.95,1.0,.80,.50,.06),n=8,flat=np.tile([sg*.25,0.,1.],(22,1)))
+        for i in range(38): t=i/37; k=min(20,int(t*20)); a=t*20-k; p=Q[k]*(1-a)+Q[k+1]*a+[0,rng.uniform(-.0013,.0013)*(1-.6*t),0]; tg=norm(Q[k+1]-Q[k]); d=norm(tg+np.array([0,.95*(1-t)**1.5-.10,0])); q=np.array([p-d*.0014,p+d*.0012,p+d*.0034]); q=np.array([project(v+[0,0,.02],(0,0,-1))+[0,0,.0006] for v in q]); rod(b,'lash',q*[sg,1,1],.00030,4,scale=[.8,1,.12],tint=tuple(np.array((6.2,4.0,2.6))*rng.uniform(.75,1.2)))
 def project(p,d,f=None):
     f=f or head; q=np.asarray(p,float).copy(); d=np.asarray(d,float)
     for _ in range(40): v=float(f(q[None])[0]); q=q+d*v*.8
@@ -129,7 +139,7 @@ def lock(b,pts,w,t,mat='hair',tint=(1,1,1),taper=(.55,1,1,.8,.08),n=8,flat=None)
 def tone(): return np.clip(np.array([.92,.80,.66])*rng.uniform(.62,1.08)+rng.normal(0,.02,3),0,1.0)
 def hair(b):
     # scalp shell so no skin shows between locks
-    P,F=icosphere(4); hl=lambda v: np.where(v[:,2]>0, .04+.31*v[:,2]-.55*np.abs(v[:,0])**2.2, -1.0)      # hairline height over the forehead
+    P,F=icosphere(4); hl=lambda v: np.where(v[:,2]>0, HL0+HL1*v[:,2]-.55*np.abs(v[:,0])**2.2, -1.0)      # hairline height over the forehead
     lev=lambda v: np.minimum(v[:,1]-hl(v),np.maximum(np.maximum(.10-v[:,2],.55-np.abs(v[:,0])),v[:,1]-.15))
     P,F=icosphere(5); g=lev(P); keep=g>0; fk=keep[F].any(1)&(P[F][:,:,2].max(1)>-2); V0=P.copy(); acc=np.zeros_like(P); cnt=np.zeros(len(P))    # rim corners are pulled back on to the hairline, so the edge is a clean curve
     for a,c in ((0,1),(1,2),(2,0),(1,0),(2,1),(0,2)):
@@ -145,7 +155,7 @@ def hair(b):
         wv=np.sin(u*wave*TAU+ph)*amp*u**.7; B=B+np.array([1.,0,0])*wv+np.array([0,0,1.])*np.cos(u*wave*TAU+ph)*amp*.55*u**.7; lock(b,np.vstack([A,B]),w,t,tint=tnt,taper=(.30,.85,1.05,1.1,1.05,.85,.12))
     def hairline(a):
         y=.2
-        for _ in range(12): c=math.sqrt(max(0,1-y*y)); z=c*math.cos(a); x=c*math.sin(a); y=.5*y+.5*(max(.04+.31*z-.55*abs(x)**2.2,-.62) if z>0 else -.30+.5*z)
+        for _ in range(12): c=math.sqrt(max(0,1-y*y)); z=c*math.cos(a); x=c*math.sin(a); y=.5*y+.5*(max(HL0+HL1*z-.55*abs(x)**2.2,-.62) if z>0 else -.30+.5*z)
         c=math.sqrt(1-y*y); return np.array([c*math.sin(a),y,c*math.cos(a)])
     for layer in range(3):
         n=(24,16,12)[layer]
@@ -154,13 +164,13 @@ def hair(b):
                 f=(i+.35+.3*rng.random())/n; r0=hairline(sg*(.05+f*2.0)); r0=norm(r0+np.array([0,.005+.05*rng.random()+.42*layer*(1-.5*f),-.36*layer*(1-f)])); ex=np.array([sg*(.10+.62*f),-.42-.18*rng.random(),-.86+.12*f]); xe=sg*(.02+.150*f)+rng.uniform(-.014,.014); ye=1.02-.05*layer-.10*(1-f)+rng.uniform(-.05,.03); end=(xe,ye,-.150-.010*layer+.040*f*f); strand(r0,ex,end,rng.uniform(.0110,.0155),rng.uniform(.0042,.0060),-.0012+.002*layer,.013+.006*(2-layer),1.6+rng.uniform(-.1,.1),sg*(1.2+f*1.5)+layer,.011,tone()*(1-.08*layer))
     # fine short hairs along the hairline soften the step from skin to lock
     for sg in (-1,1):
-        for i in range(120):
-            f=(i+rng.random())/120; r0=hairline(sg*(.02+f*1.75)); r0=norm(r0+[0,rng.uniform(-.022,.012),0]); d1=norm(r0+np.array([sg*(.05+.05*f),.16-.10*f,-.20-.10*f])*rng.uniform(.7,1.3)); d2=norm(r0+np.array([sg*(.09+.09*f),.24-.22*f,-.44-.16*f])*rng.uniform(.8,1.2))
-            lock(b,catmull([onhead(r0,.0001),onhead(norm(r0+d1),.0016),onhead(d1,.0030),onhead(d2,.0050)],9),rng.uniform(.0011,.0024),.0010,tint=tone()*.95,taper=(.12,.8,1,.9,.4),n=5)
+        for i in range(230):
+            f=(i+rng.random())/230; r0=hairline(sg*(.02+f*1.75)); r0=norm(r0+[0,rng.uniform(-.040,.014)*(1 if i%3 else 1.5),0]); d1=norm(r0+np.array([sg*(.05+.05*f),.16-.10*f,-.20-.10*f])*rng.uniform(.7,1.3)); d2=norm(r0+np.array([sg*(.09+.09*f),.24-.22*f,-.44-.16*f])*rng.uniform(.8,1.2))
+            lock(b,catmull([onhead(r0,.0001),onhead(norm(r0+d1),.0016),onhead(d1,.0030),onhead(d2,.0050)],9),rng.uniform(.0005,.0013),.0006,tint=tone()*1.05,taper=(.08,.7,1,.9,.4),n=4)
     # curtain fringe: parted just off centre, sweeps over the forehead, lifts away at the cheekbone
     for sg in (-1,1):
         for i in range(12):
-            f=i/11; q=rng.uniform(-.02,.02); long_=.5+.5*math.sin(i*1.9+sg); r=onhead(np.array([.05+sg*(.02+.10*f),.80-.05*f,.62-.10*f]),.004); a1=onhead(np.array([sg*(.20+.16*f)+q,.62+.05*f,.80]),.0125-.004*f); a2=onhead(np.array([sg*(.52+.16*f),.30+.12*f+q,.80-.10*f]),.0125-.003*f); a3=onhead(np.array([sg*(.86+.04*f),-.02+.10*f+q,.52-.06*f]),.0120); tip=a3+np.array([sg*(.001+.004*long_),-.036-.030*long_,-.006-.010*f]); tip2=tip+np.array([sg*.003,-.030-.018*long_,-.004]); lock(b,catmull([r,a1,a2,a3,tip,tip2],28),.0088+.0022*rng.random(),.0040,tint=tone(),taper=(.45,1,1.05,1,.8,.42,.03))
+            f=i/11; q=rng.uniform(-.02,.02); long_=.5+.5*math.sin(i*1.9+sg); r=onhead(np.array([.05+sg*(.02+.10*f),.80-.05*f,.62-.10*f]),.004); a1=onhead(np.array([sg*(.15+.19*f)+q,.50+.13*f,.84]),.0115-.003*f); a2=onhead(np.array([sg*(.44+.22*f),.13+.25*f+q,.86-.14*f]),.0118-.002*f); a3=onhead(np.array([sg*(.84+.05*f),-.10+.14*f+q,.52-.06*f]),.0118); tip=a3+np.array([sg*(.001+.004*long_),-.036-.030*long_,-.006-.010*f]); tip2=tip+np.array([sg*.003,-.030-.018*long_,-.004]); lock(b,catmull([r,a1,a2,a3,tip,tip2],28),.0088+.0022*rng.random(),.0040,tint=tone(),taper=(.45,1,1.05,1,.8,.42,.03))
         # long face-framing locks fall in front of the shoulders
         for j,(rx,ry,w,L) in enumerate(((.62,.60,.0135,.330),(.80,.44,.0140,.400),(.72,.52,.0120,.290))):
             r=onhead(np.array([sg*rx*.75,ry,.62]),.004); p=[r,onhead(np.array([sg*.92,.22,.36]),.0125+.002*j),onhead(np.array([sg*.97,-.30,.24]),.0145+.002*j),np.array([sg*(.084+.004*j),1.40,.018-.006*j]),np.array([sg*(.088+.006*j),1.335,.038-.010*j]),np.array([sg*(.092+.007*j),1.27,.070-.010*j]),np.array([sg*(.080+.012*j),1.27-(L-.17)*.5,.104-.008*j]),np.array([sg*(.090+.010*j),1.27-(L-.17),.112-.010*j])]; q=catmull(p,40); u=np.linspace(0,1,40); q[:,0]+=sg*np.sin(u*13+j)*.0085*u; q[:,2]+=np.cos(u*13+j)*.0075*u; lock(b,q,w,.0055,tint=tone(),taper=(.40,.9,1,1.05,1.1,1.0,.65,.06))
@@ -267,7 +277,7 @@ def main(out):
     with mp.get_context('fork').Pool(4) as pool: (head_,should_,la,ra)=pool.map(skin_part,range(4),chunksize=1)
     for (V,F,N),B_ in ((head_,b),(should_,b),(la,b),(ra,arm_b)): add_mesh(B_,'skin',V,F,N,skin_color(V))
     print('skin',round(time.time()-t0,1))
-    eyes(b); brow(b); hair(b); tiara(b); gown(b); hold=WRR+PDR*.062+PNR*.017; sd=np.cross(PDR,PNR); tip=wand(arm_b,hold,norm(np.array([.10,.93,.36]))); print('dressed',round(time.time()-t0,1))
+    eyes(b); brow(b); nails(b,WRL,PDL,PNL,(.10,.22,.34,.46)); nails(arm_b,WRR,PDR,PNR,(1.05,1.15,1.25,1.30)); hair(b); tiara(b); gown(b); hold=WRR+PDR*.062+PNR*.017; sd=np.cross(PDR,PNR); tip=wand(arm_b,hold,norm(np.array([.10,.93,.36]))); print('dressed',round(time.time()-t0,1))
     def fin(B):
         o={}
         for m in set(B.parts)|set(B.ready):
