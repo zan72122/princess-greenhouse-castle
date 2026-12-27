@@ -194,7 +194,7 @@ def keep(b, towers_at):
     def free(d): return all(abs((d-c+180)%360-180)>w for c,w in blocked)
     for tier,(y,w,h,kind) in enumerate([(-15.2,.9,2.0,'gothic'),(-11.0,1.15,2.9,'gothic'),(-6.4,1.05,2.6,'gothic')]):
         for d in np.arange(0,360,15)+7.5:
-            if not free(d): continue
+            if not free(d) or (tier<2 and 46<d%360<104): continue                                             # the side wing stands against these bays
             holes.append(window(b,W,math.radians(d)*RK,y,w,h,kind,lit=rng.uniform(.35,1.2) if rng.random()<.75 else .06,bars=(1,3)))
     n0=len(b.parts['ashlar']); wall(b,'ashlar',W,0,per,G0,-1.55,holes,du=.62,dy=.8)
     C,U,T,Ww,cr,te=b.parts['ashlar'][n0]; U=U.copy(); U[...,0]*=round(per/4)*4/per; b.parts['ashlar'][n0]=(C,U,T,Ww,cr,te)
@@ -205,6 +205,7 @@ def keep(b, towers_at):
         u=math.radians(d)*RK
         wbox(b,'ashlar',W,u,(G0-13)/2+2.4,.24,.72,(-13+4.8-G0),.52,.05,tint=jitter((.98,.97,.95),.04))
         Q=np.array([(0,0),(0,.8),(.5,0)]); y=-8.2; P=np.vstack([W(np.full(3,u-.40),y+Q[:,1],Q[:,0]-.02),W(np.full(3,u+.40),y+Q[:,1],Q[:,0]-.02)]); b.add('trim',P,orient(P,np.array([(0,1,2),(3,5,4),(0,3,4),(0,4,1),(1,4,5),(1,5,2),(2,5,3),(2,3,0)])),crease=20)
+    P,F,U=lathe([(RK,-3.0),(RK,-.98)],128,uref=RK); b.add('ashlar',P,F,U,crease=30,tess=.8)                  # the drum carries on up to the terrace soffit
     corbel_table(b,W,72,per,-1.0,0,RT-RK-.25,h=1.5,w=.34)
 
 def terrace(b, gaps):
@@ -372,8 +373,10 @@ def gatehouse(b,z):
     for (M,a,c) in ((W,-w,w),(Wb,-w,w),(flat_map((w,0,z-.3),(0,0,-1)),-1.2,1.2),(flat_map((-w,0,z-.3),(0,0,1)),-1.2,1.2)):
         corbel_table(b,shift(M,a),int((c-a)/.5),c-a,top+.02,0,.26,h=.5,w=.16); wbox(b,'trim',M,(a+c)/2,top+.1,.1,c-a+.3,.18,.34,.04); crenels(b,M,a,c,top+.18,.10,pitch=.85,mw=.5,h=.6,th=.3)
     # portcullis: bars run in side grooves, chain to a winch slot above
-    for i in range(9): x=-1.1+2.2*i/8; P,F,U=sweep([(x,G0+2.35,z+.35),(x,G0+3.6,z+.35)],ring(.035,6)); b.add('iron_dark',P,F,U); P,F,U=lathe([(0,-.22),(.05,0),(0,.01)],6); b.add('iron_dark',P+[x,G0+2.33,z+.35],F,U)
-    for y in (2.5,2.85,3.2): P,F,_=box((0,G0+y,z+.35),(2.44,.06,.05),.01); b.add('iron_dark',P,F)
+    for i in range(9): x=-1.1+2.2*i/8; P,F,U=sweep([(x,G0+2.35,z+.35),(x,G0+5.4,z+.35)],ring(.035,6)); b.add('iron_dark',P,F,U); P,F,U=lathe([(0,-.22),(.05,0),(0,.01)],6); b.add('iron_dark',P+[x,G0+2.33,z+.35],F,U)
+    for y in (2.5,2.85,3.2): P,F,_=box((0,G0+y,z+.35),(2.66,.06,.05),.01); b.add('iron_dark',P,F)
+    for sg in (-1,1):                                                                                         # stone guides on the jambs: the grille slides between them
+        for dz in (-.09,.09): P,F,_=box((sg*1.215,G0+1.75,z+.35+dz),(.10,3.5,.09),.015); b.add('trim',P,F)
     for sg in (-1,1):
         tower(b,(sg*(w+.75),0,z+.35),1.3,G0-1.4,top+.2,3.7,over=.24,crown=1.15,seed=80+sg,seg=30,wins=[(math.radians(sg*12),G0+1.6,.3,1.2,'rect'),(math.radians(sg*12),G0+4.4,.34,1.2,'gothic')],courses=(G0+3.6,))
         # gate leaf standing open against the passage wall
@@ -447,6 +450,9 @@ def build(b):
     W=flat_map((x1,0,(z0+z1)/2),(0,0,-1)); L=(z1-z0)/2; gab=[(-L,G0),(L,G0),(L,-15),(L,ye),(L/2,(ye+yr)/2),(0,yr),(-L/2,(ye+yr)/2),(-L,ye),(-L,-15)]
     hs=[window(b,W,u,-16.2,.8,1.9,'round',lit=.9) for u in (-2.0,2.0)]+[window(b,W,0,-12.4,.8,1.7,'round',lit=1.1)]; wall(b,'ashlar',W,-L,L,G0,yr,hs,outer=gab)
     gable_roof(b,-z1,-z0,x0,x1+.3,ye,yr,axis='x',seed=9)
+    zz=np.linspace(z0+.05,z1-.05,30); rod_l=[(math.sqrt(RK*RK-z*z)+.05,yr-(yr-ye)*abs(z-(z0+z1)/2)/((z1-z0)/2)+.16,z) for z in zz]                  # lead flashing where the roofs meet the drum
+    P,F,U=sweep(np.array(rod_l),ring(.075,8)); b.add('copper',P,F,U,tint=(.42,.46,.52))
+    xx=np.linspace(-4.75,4.75,40); P,F,U=sweep(np.array([(x,-3.9-(5.5)*abs(x)/4.7+.16,math.sqrt(RK*RK-x*x)+.05) for x in xx]),ring(.075,8)); b.add('copper',P,F,U,tint=(.42,.46,.52))
     P,F,_=box((13.2,-9.4,.6),(.9,3.6,.9),.04); b.add('ashlar',P,F,tess=.7); P,F,_=box((13.2,-7.55,.6),(1.15,.22,1.15),.05); b.add('trim',P,F)
     for dx in (-.2,.2): P,F,U=lathe([(.13,0),(.15,.1),(.12,.5),(.14,.55),(.14,.6),(.1,.6)],12); b.add('terracotta',P+[13.2+dx,-7.45,.6],F,U)
     d=norm(V(.36,0,1)); p0=V(0,G0,gz+1.0); bridge(b,p0,p0+d*22.0,G0)

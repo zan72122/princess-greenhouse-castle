@@ -67,14 +67,20 @@ def main():
     from scipy.sparse import csr_matrix
     ok=vi>=0; rows=np.repeat(np.arange(n),NR)[ok.reshape(-1)]; M=csr_matrix((np.ones(len(rows),np.float32)/wn[rows],(rows,vi.reshape(-1)[ok.reshape(-1)])),shape=(n,n))
     lum=A@np.array([.3,.6,.1])
+    # corners sunk into a neighbouring solid saw nothing: they borrow the light of the open vertices around them
+    ed=np.vstack([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]); AD=csr_matrix((np.ones(len(ed)*2,np.float32),(np.r_[ed[:,0],ed[:,1]],np.r_[ed[:,1],ed[:,0]])),shape=(n,n)); vw=np.clip((wn/NR-.30)/.35,0,1).astype(np.float32); vw[lf]=1
+    def heal(X):
+        X=X.reshape(n,-1).astype(np.float32); Y=X*vw[:,None]; W0=vw.copy()
+        for _ in range(3): den=AD@W0; num=AD@Y; k=1-vw; good=den>1e-4; mean=np.where(good[:,None],num/np.maximum(den,1e-4)[:,None],0); Y=X*vw[:,None]+mean*k[:,None]*good[:,None]; W0=np.maximum(vw,good.astype(np.float32))
+        return np.where((W0>1e-4)[:,None],Y,X)
     # static: sky + sun, three bounces, coloured
     direct=sunE[:,None]*SUNC; ind=np.zeros((n,3)); base=sky_i
     for _ in range(3): ind=M@((direct+base+ind)*A)
-    stat=base+ind
+    stat=heal(base+ind)
     nl=len(lights); star_d=Ld[:,nl:nl+len(cen)].sum(1)*.16+Ld[:,nl+len(cen):nl+nfl].sum(1)*.55; gate_d=Ld[:,nl+nfl:].sum(1)
     chan=np.c_[Ld[:,:nl],star_d,np.zeros(n),gate_d]; em=np.zeros_like(chan); em[:,nl+1]=E*1.0; I=np.zeros_like(chan)
     for _ in range(3): I=M@((chan+I)*lum[:,None]+em)
-    chan=chan+I; print('radiosity',round(time.time()-t0,1),'static mean',stat.mean(0).round(3),'chan p99',np.percentile(chan,99,axis=0).round(2))
+    chan=heal(chan+I); ao=heal(ao)[:,0]; near=heal(near)[:,0]; print('radiosity',round(time.time()-t0,1),'static mean',stat.mean(0).round(3),'chan p99',np.percentile(chan,99,axis=0).round(2))
     ao2=np.clip(ao*(1-near*.55),0,1)
     enc=lambda x,s: np.round(np.sqrt(np.clip(x/s,0,1))*255).astype(np.uint8)
     SC=dict(stat=2.4,lamp=2.6,star=2.2,room=1.6,gate=2.6); bk={}

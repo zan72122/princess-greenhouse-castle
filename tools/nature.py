@@ -1,6 +1,6 @@
 """Cliff, plateau, far pinnacle, trees, distant ranges."""
 from geo import *
-from castle import PLAT, G0, jitter
+from castle import PLAT, G0, jitter, star_solid
 from greenhouse import leaf, look, rod, GREENS
 rng=np.random.default_rng(99)
 
@@ -25,7 +25,7 @@ def pinnacle(b, cx, cz, rx, rz, ytop, ybot, nA, nH, flare, seed, s=1.0):
     if False: pass
     tone=.80+.24*fbm(P/6,3,seed+12); warm=fbm(P/14,2,seed+13); Tn=np.stack([tone*(1+.07*warm),tone,tone*(1-.07*warm)],-1).reshape(-1,3)
     import fast_simplification as fs
-    V0=P.reshape(-1,3); F3=np.vstack([F[:,[0,1,2]],F[:,[0,2,3]]]); top=F3[(F3<nA*3).any(1)]; body=F3[~(F3<nA*3).any(1)]          # rim rows stay exact so the turf stitches to them
+    V0=P.reshape(-1,3); F3=np.vstack([F[:,[0,1,2]],F[:,[0,2,3]]]); top=F3[F3.min(1)<nA*6]; body=F3[F3.min(1)>=nA*2]          # rim rows stay exact so the turf stitches to them
     V1,F1=fs.simplify(V0.astype(np.float32),body.astype(np.int32),target_reduction=.62,agg=4)
     from scipy.spatial import cKDTree
     tn=np.clip(Tn,0,1); _,ix=cKDTree(V0).query(V1); uv=np.stack(np.broadcast_arrays(A[None]*rx,Y[:,None]),-1).reshape(-1,2)
@@ -66,7 +66,14 @@ def build(b, meta):
     e=np.array(meta['bridge_end']); d=np.array(meta['bridge_dir']); c=e+d*5.2; Q=pinnacle(b,c[0],c[2],6.0,6.6,G0-.15,-66,240,120,.75,2,.75); cap(b,Q[0],c[0],c[2],G0,14,.12,22)
     # paved approach laid through the ward
     z0,z1=20.0,meta['gate_z']-1.4; P2=np.array([(x,G0+.19,z) for z in np.linspace(z0,z1,7) for x in (-1.7,-.6,.6,1.7)]); b.add('paving',P2,grid_faces(7,4)[:, ::-1] if np.cross(P2[1]-P2[0],P2[5]-P2[0])[1]>0 else grid_faces(7,4),P2[:,[0,2]])
-    inst=[]; I=lambda k,p,s,a: inst.append(dict(k=k,p=[float(v) for v in p],s=float(s),a=float(a)))
+    # beyond the bridge the road opens into a small paved circle around a wayside star
+    keepP=P; pv=c+d*.4; pv[1]=G0; A=np.linspace(0,TAU,37)[:-1]; rr=[0.01,.8,1.6,2.35]; P3=np.array([pv+[math.sin(t)*r,.10,math.cos(t)*r] for r in rr for t in A]); F3=grid_faces(4,36,True); n1=np.cross(P3[F3[40][1]]-P3[F3[40][0]],P3[F3[40][2]]-P3[F3[40][0]]); b.add('paving',P3,F3 if n1[1]>0 else F3[:,::-1],P3[:,[0,2]])
+    kb=[pv+[math.sin(t)*2.40,.10,math.cos(t)*2.40] for t in A]; from greenhouse import rod; rod(b,'trim',kb,.10,8,closed=True)
+    sd=np.cross(d,(0,1,0)); w0=e-d*.4; P4=np.array([w0*[1,0,1]+d*s+sd*q+[0,G0+.12,0] for s in np.linspace(0,np.linalg.norm((pv-w0)[[0,2]])-1.2,8) for q in (-1.35,-.45,.45,1.35)]); F4=grid_faces(8,4); n1=np.cross(P4[1]-P4[0],P4[4]-P4[0]); b.add('paving',P4,F4 if np.cross(P4[F4[0][1]]-P4[F4[0][0]],P4[F4[0][2]]-P4[F4[0][0]])[1]>0 else F4[:,::-1],np.array([(s*.9,q) for s in range(8) for q in (0,.9,1.8,2.7)]))
+    for (r0,h0,h1) in ((.62,0,.22),(.46,.22,.42)): P,F,U=lathe([(r0,h0),(r0,h1-.04),(r0-.04,h1),(0,h1)],8); b.add('trim',P+pv+[0,.10,0],F,U,crease=20)
+    P,F,U=lathe([(.24,.42),(.25,.52),(.17,.62),(.14,1.75),(.17,1.82),(.24,1.92),(.25,2.02),(0,2.04)],16,cum=True); b.add('trim',P+pv+[0,.10,0],F,U,crease=30)
+    P,F=star_solid(.34,.15,.11); b.add('gold',P@roty(math.atan2(d[0],d[2])+math.pi).T+pv+[0,2.46,0],F,crease=5); P,F,U=lathe([(.05,2.02),(.06,2.08),(.03,2.14),(.03,2.32)],8); b.add('gold',P+pv+[0,.08,0],F,U)
+    P=keepP; inst=[]; I=lambda k,p,s,a: inst.append(dict(k=k,p=[float(v) for v in p],s=float(s),a=float(a)))
     taken=[]
     def okay(x,z,g):
         if abs(x)<2.6 and z>8: return False
@@ -95,8 +102,9 @@ def build(b, meta):
         p=P[0,j]*.96+np.array([cx,G0,cz])*.04; 
         if abs(p[0])>3.4 or p[2]<0: I('bush',(p[0],G0-.1,p[2]),rng.uniform(.4,.85),rng.uniform(0,TAU))
     for j in rng.choice(520,520,False)[:260]: p=P[0,j]*.965+np.array([cx,G0,cz])*.035; I('tuft',(p[0],G0-.03,p[2]),rng.uniform(1,2),rng.uniform(0,TAU))
-    for i in range(7): a=rng.uniform(0,TAU); r=rng.uniform(2.6,5.0); I('cypress' if i<3 else 'bush',c+[math.sin(a)*r,-.05-c[1]+G0,math.cos(a)*r],rng.uniform(.6,1.0),a)
-    for i in range(90): a=rng.uniform(0,TAU); r=rng.uniform(.5,5.6); I('tuft',c+[math.sin(a)*r,-.03-c[1]+G0,math.cos(a)*r],rng.uniform(1,2),a)
+    back=math.atan2(-d[0],-d[2])
+    for i in range(9): a=back+math.pi+rng.uniform(-2.2,2.2); r=rng.uniform(3.7,5.1); I('cypress' if i<4 else 'bush',c+[math.sin(a)*r,-.05-c[1]+G0,math.cos(a)*r],rng.uniform(.6,1.0),a)
+    for i in range(110): a=back+math.pi+rng.uniform(-2.5,2.5); r=rng.uniform(3.2,5.6); I('tuft',c+[math.sin(a)*r,-.03-c[1]+G0,math.cos(a)*r],rng.uniform(1,2),a)
     protos={}
     for k,f in (('cypress',cypress),('bush',bush),('tuft',tuft)): protos[k]=Builder(); f(protos[k])
     meta['inst']=inst; return protos

@@ -28,9 +28,9 @@ uniform float uBloom, uWave;
 float bloomOf(vec3 c,float rnd){ float d=length(c.xz); return smoothstep(0.,1.,clamp((uWave-d*.34-rnd*.55)/1.35,0.,1.))*uBloom; }
 vec3 petal(float s,float t,float a,float b){                               // cylindrical blend from closed balloon to open star
   float w=.40*pow(max(sin(3.14159*pow(min(s*.985+.012,1.),.74)),0.),.80), cup=t*t;
-  float rc=.335*pow(max(sin(3.14159*min(s*.90+.07,1.)),0.),.75)*(1.-.10*(1.-cup)*0.), hc=.66*s+.02, pc=t*.6283;
+  float rc=.315*pow(max(sin(3.14159*pow(min(s*.985+.012,1.),.80)),0.),.62)*(1.-.20*cup*cup)+.018*s*(1.-cup), hc=.74*s+.02, pc=t*.6283;
   float ro=.07+.93*s, ho=.05+.30*s-.36*s*s+cup*.10*(1.-s)+.03*sin(s*7.)*cup, po=atan(t*w,ro);
-  float e=b, e2=smoothstep(0.,1.,clamp(b*1.35-s*.35,0.,1.));
+  float e=b, e2=smoothstep(0.,1.,clamp(b*1.35-(1.-s)*.35,0.,1.));
   float r=mix(rc,ro,e2)+.16*sin(3.14159*e2)*s, h=mix(hc,ho,e2)+.12*sin(3.14159*e2)*s, ph=a+mix(pc,po,mix(e2,e,.3));
   return vec3(sin(ph)*r,h,cos(ph)*r); }
 vec3 place(vec4 k,vec3 raw,float b){
@@ -40,7 +40,7 @@ vec3 place(vec4 k,vec3 raw,float b){
 `;
 export function makeFlowers(meta, quality) {
   const L = meta.flowers, n = L.length, group = new THREE.Group(); group.name = 'flowers';
-  const u = { uBloom: { value: 1 }, uWave: { value: 0 }, uGlow: { value: 0 } };
+  const u = { uBloom: { value: 1 }, uWave: { value: 0 }, uGlow: { value: 0 }, uDim: { value: 1 } };
   const g = flowerGeometry(quality > 1 ? 9 : 6, quality > 1 ? 4 : 2), mat = new THREE.MeshPhysicalMaterial({ name: 'starflower', roughness: .46, side: THREE.DoubleSide, sheen: .35, sheenRoughness: .5, sheenColor: new THREE.Color(.8, .85, 1) });
   const A = new Float32Array(n * 4), IL = new Float32Array(n * 3), TA = new Float32Array(n * 4);
   const pal = [[.44, .78, 1.0], [.62, .52, 1.0], [1.0, .47, .70], [.50, .92, .86], [.86, .66, 1.0]], mesh = new THREE.InstancedMesh(g, mat, n), M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), yaw = new THREE.Quaternion();
@@ -64,12 +64,14 @@ export function makeFlowers(meta, quality) {
   const N = quality > 1 ? 420 : 200, sg = starGeo(1, .42, .34), sm = new THREE.MeshStandardMaterial({ name: 'stardust', color: 0x111111, roughness: .4 }), S = new THREE.InstancedMesh(sg, sm, N), sA = new Float32Array(N * 4); const rnd = mulberry(7);
   for (let i = 0; i < N; i++) { const f = L[Math.floor(rnd() * n)]; M.makeTranslation(0, 0, 0); S.setMatrixAt(i, M); sA.set([f.p[0] + (rnd() - .5) * .5, f.p[1], f.p[2] + (rnd() - .5) * .5, rnd()], i * 4); }
   sg.setAttribute('iS', new THREE.InstancedBufferAttribute(sA, 4)); const nv = sg.attributes.position.count; sg.setAttribute('aTint', new THREE.Float32BufferAttribute(new Float32Array(nv * 4).fill(1), 4)); sg.setAttribute('aW', new THREE.Float32BufferAttribute(new Float32Array(nv), 1));
-  patch(sm, { key: 'stardust', dynamic: true, uniforms: u, noTint: true, vertPars: 'attribute vec4 iS; uniform float uGlow,uWave; varying float vLife; varying float vR;', fragPars: 'varying float vLife; varying float vR;',
+  patch(sm, { key: 'stardust', dynamic: true, uniforms: u, noTint: true, vertPars: 'attribute vec4 iS; uniform float uGlow,uWave; varying float vLife; varying float vR;', fragPars: 'varying float vLife; varying float vR; uniform float uDim;',
     vert: `{ float r=iS.w; float T=fract(uTime*(.045+.035*r)+r*7.); vLife=smoothstep(0.,.12,T)*smoothstep(1.,.55,T)*clamp(uGlow,0.,1.)*step(length(iS.xz)*.34,uWave); vR=r; float an=uTime*(.7+r)+r*20.; mat2 R=mat2(cos(an),-sin(an),sin(an),cos(an)); vec3 q=transformed*(.010+.016*r)*vLife; q.xz=R*q.xz; q.xy=R*q.xy; vec3 c=iS.xyz; float hh=min(5.2,8.8-iS.y)*T; c+=vec3(sin(T*9.+r*30.)*.22*T,hh+.08,cos(T*7.+r*50.)*.22*T); c.xz*=1.-.10*T; transformed=q+c; }`,
-    emissive: 'totalEmissiveRadiance+=mix(vec3(1.,.72,.34),vec3(.55,.80,1.),step(.45,vR))*5.*vLife;' });
-  S.frustumCulled = false; S.name = 'stardust'; group.add(S);
+    emissive: 'totalEmissiveRadiance+=mix(vec3(1.,.72,.34),vec3(.55,.80,1.),step(.45,vR))*5.*vLife*uDim;' });
+  dimInGlass(S, U2 => u.uDim.value = U2); S.frustumCulled = false; S.name = 'stardust'; group.add(S);
   return { group, u };
 }
+/** the glass pass blurs the scene copy: tiny very bright solids are toned down there so they never swell into discs */
+function dimInGlass(o, set) { o.onBeforeRender = r => { const t = r.getRenderTarget(); set(t && !t.depthTexture ? .30 : 1); o.material.uniformsNeedUpdate = true; }; }
 export function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 export function starGeo(R, r, th) {
   const P = [], v = [[0, 0, th], [0, 0, -th]]; for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r : R; v.push([Math.cos(a) * q, Math.sin(a) * q, 0]); }
@@ -79,8 +81,8 @@ export function starGeo(R, r, th) {
 /** flames: lathe teardrops, scale 0 when unlit */
 export function makeFlames(pts) {
   const pr = [[0, -.045], [.016, -.040], [.026, -.022], [.027, 0], [.021, .024], [.011, .052], [.004, .076], [0, .092]].map(p => new THREE.Vector2(...p)), g = new THREE.LatheGeometry(pr, 12);
-  const m = new THREE.ShaderMaterial({ name: 'flame', toneMapped: false, uniforms: { uTime: U.uTime }, vertexShader: 'attribute float iI; attribute float iR; uniform float uTime; varying float vY; varying float vF; varying float vI; void main(){ vec3 p=position; float y=(p.y+.045)/.137; vY=y; vI=iI; float f=sin(uTime*11.+iR*30.)*.5+sin(uTime*17.3+iR*60.)*.5; p.y*=1.+.10*f; p.x+=.010*y*y*sin(uTime*7.+iR*20.); p.z+=.008*y*y*sin(uTime*9.1+iR*40.); p*=1.25*smoothstep(0.,.25,iI); vec4 w=instanceMatrix*vec4(p,1.); vec3 n=normalize(normalMatrix*normal); vec4 mv=viewMatrix*w; vF=max(0.,dot(n,normalize(-mv.xyz))); gl_Position=projectionMatrix*mv; }',
-    fragmentShader: 'varying float vY; varying float vF; varying float vI; void main(){ vec3 c=mix(vec3(1.,.36,.06),vec3(1.,.80,.42),pow(vF,1.3)); c=mix(vec3(.25,.35,1.)*.5,c,smoothstep(.0,.22,vY)); gl_FragColor=vec4(c*(5.+13.*vF*(1.-vY*.6))*clamp(vI,0.,1.2),1.); }' });
+  const m = new THREE.ShaderMaterial({ name: 'flame', toneMapped: false, uniforms: { uTime: U.uTime, uDim: { value: 1 } }, vertexShader: 'attribute float iI; attribute float iR; uniform float uTime; varying float vY; varying float vF; varying float vI; void main(){ vec3 p=position; float y=(p.y+.045)/.137; vY=y; vI=iI; float f=sin(uTime*11.+iR*30.)*.5+sin(uTime*17.3+iR*60.)*.5; p.y*=1.+.10*f; p.x+=.010*y*y*sin(uTime*7.+iR*20.); p.z+=.008*y*y*sin(uTime*9.1+iR*40.); p*=1.25*smoothstep(0.,.25,iI); vec4 w=instanceMatrix*vec4(p,1.); vec3 n=normalize(normalMatrix*normal); vec4 mv=viewMatrix*w; vF=max(0.,dot(n,normalize(-mv.xyz))); gl_Position=projectionMatrix*mv; }',
+    fragmentShader: 'uniform float uDim; varying float vY; varying float vF; varying float vI; void main(){ vec3 c=mix(vec3(1.,.36,.06),vec3(1.,.80,.42),pow(vF,1.3)); c=mix(vec3(.25,.35,1.)*.5,c,smoothstep(.0,.22,vY)); gl_FragColor=vec4(c*(5.+13.*vF*(1.-vY*.6))*clamp(vI,0.,1.2)*uDim,1.); }' });
   const o = new THREE.InstancedMesh(g, m, pts.length), M = new THREE.Matrix4(), I = new Float32Array(pts.length), R = new Float32Array(pts.length); pts.forEach((p, i) => { M.makeTranslation(p[0], p[1] - .02, p[2]); o.setMatrixAt(i, M); R[i] = (i * .618) % 1; });
-  g.setAttribute('iI', new THREE.InstancedBufferAttribute(I, 1)); g.setAttribute('iR', new THREE.InstancedBufferAttribute(R, 1)); o.frustumCulled = false; o.name = 'flames'; o.userData.set = (i, x) => { I[i] = x; g.attributes.iI.needsUpdate = true; }; return o;
+  g.setAttribute('iI', new THREE.InstancedBufferAttribute(I, 1)); g.setAttribute('iR', new THREE.InstancedBufferAttribute(R, 1)); o.frustumCulled = false; o.name = 'flames'; dimInGlass(o, x => m.uniforms.uDim.value = x); o.userData.set = (i, x) => { I[i] = x; g.attributes.iI.needsUpdate = true; }; return o;
 }

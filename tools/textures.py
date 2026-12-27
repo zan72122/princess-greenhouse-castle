@@ -85,7 +85,7 @@ def leaf():
     n=1024; x,y=grid(n); u=np.abs(x-.5)*2; f=fbm(x,y,5,5,5,111); g=fbm(x,y,60,60,3,112); mid=ss(.055,.0,u*(1.2-.6*y)); ph=(y*11-u*2.6); sd=np.abs(((ph)%1)-.5)*2; side=ss(.82,1.,sd)*ss(1.05,.2,u); t1,t2,_=wor(x,y,46,46,113); tert=ss(.12,.0,t2-t1)*.35; v=np.maximum(mid,side*.75); h=-v*.0012+(1-sd)*.0009*(1-u)+tert*-.0003+f*.0006
     L=.80+f*.07-u**3*.07+v*.12+g*.03; save('leaf',oklch(L,.085-v*.03+f*.015,128-v*12+f*14),h,.12,.44+g*.10+f*.08-v*.05,ns=.9)
 def bark():
-    n=1024; S=.5; x,y=grid(n); f=fbm(x,y,8,2,7,121); d1,d2,c=wor(x+f*.03,y,16,5,122); h=ss(0,.25,d2-d1)*.004+f*.002; save('bark',oklch(.62+f*.09+(c-.5)*.08,.045,95+f*30),h,S,.78+f*.1)
+    n=1024; S=.5; x,y=grid(n); f=fbm(x,y,8,2,7,121); rd=np.abs(fbm(x+f*.035,y,22,2,5,122)); fi=ss(.10,.0,rd)*ss(-.30,.15,fbm(x,y,6,3,4,123)); g=fbm(x,y,120,14,4,124); h=-fi*.0035+f*.0016+g*.0006; save('bark',oklch(.64+f*.09-fi*.20+g*.05,.045,92+f*26),h,S,.80+f*.1+fi*.1)
 def terracotta():
     n=1024; S=.5; x,y=grid(n); f=fbm(x,y,4,4,6,131); g=fbm(x,y,3,60,3,132); wh=ss(.15,.5,fbm(x,y,5,5,5,133)); h=g*.0004+f*.0004; save('terracotta',oklch(.66+f*.05+wh*.14+g*.02,.105-wh*.06,44+wh*18),h,S,.82+g*.08-f*.05)
 def copper():

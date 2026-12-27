@@ -1,7 +1,7 @@
 """raw.pkl (+ baked light) -> quantised binary. Layout described in world.json; meshopt packing happens in pack.mjs"""
 import sys, json, pickle, numpy as np, os
 def quant(x, bake=None, hiN=False):
-    P=x['P']; lo=P.min(0); hi=P.max(0); s=float(max((hi-lo).max(),1e-6)); n=len(P)
+    P=x['P']; lo,s=x['Q'] if 'Q' in x else (P.min(0),float(max((P.max(0)-P.min(0)).max(),1e-6))); n=len(P)
     A={}; q=np.zeros((n,4),np.uint16); q[:,:3]=np.round((P-lo)/s*65535); q[:,3]=np.round(np.clip(x['W'],0,1)*65535); A['pos']=q
     N=x['N']/(np.linalg.norm(x['N'],axis=1,keepdims=True)+1e-12)
     if hiN: m=np.zeros((n,4),np.int16); m[:,:3]=np.round(N*32767)
@@ -17,8 +17,9 @@ def split(x,bk):
     F=x['F']; c=x['P'][F].mean(1); top=c[:,1]>-1.6; low=c[:,1]<-19.5; q=(c[:,0]>0).astype(int)+2*(c[:,2]>2).astype(int); r=np.where(top,0,np.where(low,5,1+q)); out=[]
     ids=np.unique(r); cnt=[int((r==i).sum()) for i in ids]
     if len(F)<6000 or len(ids)==1: return [(x,bk)]
+    lo=x['P'].min(0); Q=(lo,float((x['P'].max(0)-lo).max()))                                              # one grid for all cells, so shared edges land on the same point
     for i in ids:
-        f=F[r==i]; u,inv=np.unique(f,return_inverse=True); out.append(({**{k:x[k][u] for k in x if k!='F'},'F':inv.reshape(-1,3)},None if bk is None else {k:bk[k][u] for k in bk}))
+        f=F[r==i]; u,inv=np.unique(f,return_inverse=True); out.append(({**{k:x[k][u] for k in x if k!='F'},'F':inv.reshape(-1,3),'Q':Q},None if bk is None else {k:bk[k][u] for k in bk}))
     return out
 def write(groups, path, hi=('glass','gold','copper','skin','lampglass','wglass','hair','eye','dress','sash','lash','gem')):
     blob=bytearray(); man=[]

@@ -47,7 +47,7 @@ def finger(p,a,dirs,lens,r0,r1):
 def arm(p,sh,el,wr,pd,pn,curl,thumb=1,s=1.0,grip=False):
     """sh, el, wr joints; pd palm direction, pn palm normal (toward the held object)"""
     sh,el,wr=map(lambda v:np.asarray(v,float),(sh,el,wr)); pd=norm(pd); pn=norm(pn-np.dot(pn,pd)*pd); sd=np.cross(pd,pn)*thumb
-    d=cap(p,sh,el,.0365,.0290); d=smin(d,cap(p,el,wr,.0300,.0188),.022); mid=el*.7+wr*.3; d=smin(d,ell(p,mid,(.030,.034,.030)),.03)
+    d=cap(p,sh,el,.0355,.0262); d=smin(d,cap(p,el,wr,.0262,.0182),.010); d=smin(d,cap(p,el*.80+wr*.20,el*.45+wr*.55,.0272,.0225),.020)
     pc=wr+pd*.045; Mx=np.stack([sd,pd,pn],1); q=(p-pc)@Mx; d=smin(d,ell(q,(0,0,0),(.0310,.0440,.0135)),.018)
     for i,(o,l) in enumerate(zip((.0215,.0075,-.0070,-.0205),(.92,1.02,.96,.78))):
         a=wr+pd*(.080-abs(i-1.2)*.004)+sd*o; c=curl[i]; D=[pd*math.cos(c*k)+pn*math.sin(c*k)+sd*o*(.9-.5*k*.5) for k in (.45,1.25,2.0)]; d=smin(d,finger(p,a,D,[.034*l,.023*l,.019*l],.0082,.0062),.006)
@@ -150,7 +150,7 @@ def hair(b):
         for i in range(12):
             f=i/11; q=rng.uniform(-.02,.02); long_=.5+.5*math.sin(i*1.9+sg); r=onhead(np.array([.05+sg*(.02+.10*f),.80-.05*f,.62-.10*f]),.004); a1=onhead(np.array([sg*(.20+.16*f)+q,.62+.05*f,.80]),.0125-.004*f); a2=onhead(np.array([sg*(.52+.16*f),.30+.12*f+q,.80-.10*f]),.0125-.003*f); a3=onhead(np.array([sg*(.86+.04*f),-.02+.10*f+q,.52-.06*f]),.0120); tip=a3+np.array([sg*(.001+.004*long_),-.036-.030*long_,-.006-.010*f]); tip2=tip+np.array([sg*.003,-.030-.018*long_,-.004]); lock(b,catmull([r,a1,a2,a3,tip,tip2],28),.0088+.0022*rng.random(),.0040,tint=tone(),taper=(.45,1,1.05,1,.8,.42,.03))
         # long face-framing locks fall in front of the shoulders
-        for j,(rx,ry,w,L) in enumerate(((.62,.60,.0140,.235),(.80,.44,.0145,.300),(.72,.52,.0125,.205))):
+        for j,(rx,ry,w,L) in enumerate(((.62,.60,.0135,.330),(.80,.44,.0140,.400),(.72,.52,.0120,.290))):
             r=onhead(np.array([sg*rx*.75,ry,.62]),.004); p=[r,onhead(np.array([sg*.92,.22,.36]),.0125+.002*j),onhead(np.array([sg*.97,-.30,.24]),.0145+.002*j),np.array([sg*(.084+.004*j),1.40,.018-.006*j]),np.array([sg*(.088+.006*j),1.335,.038-.010*j]),np.array([sg*(.092+.007*j),1.27,.070-.010*j]),np.array([sg*(.080+.012*j),1.27-(L-.17)*.5,.104-.008*j]),np.array([sg*(.090+.010*j),1.27-(L-.17),.112-.010*j])]; q=catmull(p,40); u=np.linspace(0,1,40); q[:,0]+=sg*np.sin(u*13+j)*.0085*u; q[:,2]+=np.cos(u*13+j)*.0075*u; lock(b,q,w,.0055,tint=tone(),taper=(.40,.9,1,1.05,1.1,1.0,.65,.06))
     # crown braid: three real strands crossing, pinned from ear to ear behind the tiara
     A=np.linspace(-1.42,1.42,150); 

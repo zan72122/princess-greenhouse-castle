@@ -83,10 +83,10 @@ def shell(b):
     tb=np.linspace(0,1,30); rb,yb=dome(tb)
     for i in range(ND):
         if i%SUB==SUB//2: continue
-        a=TAU*i/ND; stop=len(tb) if i%2==0 else 26; pts=np.array([(0,y,r) for r,y in zip(rb[:stop],yb[:stop])])@roty(a).T; P,F,U=sweep(pts,rect(.028,.05),up=norm(np.array([math.cos(a),0,-math.sin(a)]))); F=F if signed(P,F)>0 else F[:,::-1]; b.add('iron_gh',P,F,U,crease=20,tint=GREEN)
+        a=TAU*i/ND; rq,yq=dome(np.linspace(0,1 if i%2==0 else T_ROWS[-2],30)); pts=np.array([(0,y,r) for r,y in zip(rq,yq)])@roty(a).T; P,F,U=sweep(pts,rect(.028,.05),up=norm(np.array([math.cos(a),0,-math.sin(a)]))); F=F if signed(P,F)>0 else F[:,::-1]; b.add('iron_gh',P,F,U,crease=20,tint=GREEN)
     for j,t in enumerate(T_ROWS[1:-1],1):
         r,y=dome(t); main=j in (3,6,9)
-        rod(b,'iron_gh',[(math.sin(a)*(r-.02),y,math.cos(a)*(r-.02)) for a in np.linspace(0,TAU,ND+1)[:-1]],.034 if main else .015,8 if main else 5,GREEN,closed=True)
+        rod(b,'iron_gh',[(math.sin(a)*(r-.02),y,math.cos(a)*(r-.02)) for a in np.linspace(0,TAU,ND+1)[:-1]],.034 if main or j==len(T_ROWS)-2 else .015,8 if main else 5,GREEN,closed=True)
     # panes of the dome; two sit ajar as ridge vents
     vents={(10,9),(38,9),(54,9)}
     for i in range(ND):
@@ -253,7 +253,7 @@ def fern(b,c,s=1.0,n=9):
 def ivy(b,pts,every=.09,size=.075,mat='leaf',out=None,spread=.05,gs=GREENS):
     pts=np.asarray(pts,float); rod(b,mat,pts,.008,5,tint=(.55,.45,.35),scale=np.linspace(1.2,.4,len(pts))); d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(pts,axis=0),axis=1))]
     for q in np.arange(.05,d[-1],every):
-        p=np.array([np.interp(q,d,pts[:,k]) for k in range(3)]); o=norm(rng.normal(0,1,3)*[1,.5,1]+(np.asarray(out)*1.4 if out is not None else 0)); s=size*rng.uniform(.6,1.25); P,F,U=leaf(s,s*.85,.5,.18,2,2); b.add(mat,xf(P,look(norm(o+[0,-.5,0]),(0,1,0)),p+o*spread*rng.random()),F,U,tint=jitter(gs[rng.integers(len(gs))],.15),crease=80)
+        p=np.array([np.interp(q,d,pts[:,k]) for k in range(3)]); o=norm(rng.normal(0,1,3)*[1,.5,1]+(np.asarray(out)*1.4 if out is not None else 0)); s=size*rng.uniform(.6,1.25); P,F,U=leaf(s,s*.85,.5,.18,2,2); q2=p+o*spread*(.25+.75*rng.random()); b.add(mat,xf(P,look(norm(o+[0,-.5,0]),(0,1,0)),q2),F,U,tint=jitter(gs[rng.integers(len(gs))],.15),crease=80); rod(b,mat,[p,q2+(q2-p)*.1],.0022,3,tint=(.5,.6,.35))
 
 def pot(b,c,r=.11,h=.17,mat='terracotta',tint=(1,1,1)):
     P,F,U=lathe([(0,0),(r*.68,0),(r*.92,h*.78),(r*1.02,h*.78),(r*1.06,h*.82),(r*1.06,h),(r*.93,h),(r*.90,h*.86),(0,h*.86)],16,cum=True); b.add(mat,P+np.asarray(c),F[:-16] if False else F,U,crease=32,tint=tint)
@@ -288,7 +288,8 @@ def interior(b, FL):
     mother(b,FL); staging(b,FL,math.radians(90)); staging(b,FL,math.radians(270)); bench(b,FL)
     # hanging baskets on chains from the ribs
     for i in range(0,NB,2):
-        a=rib_ang(i)+TAU/NB; t=.36; r,y=dome(t); top=polar(a,r-.05,y); c=np.array([top[0],2.95 if i%4 else 3.25,top[2]]); 
+        a=rib_ang(i)+TAU/NB; t=.36; r,y=dome(t); eye=polar(a,r-.150,y); rod(b,'iron_dark',[polar(a,r-.03,y),polar(a,r-.128,y)],.010,6)
+        rod(b,'iron_dark',[eye+polar(a,math.cos(q)*.024)+[0,math.sin(q)*.024,0] for q in np.linspace(0,TAU,13)[:-1]],.0065,6,closed=True); top=eye-[0,.030,0]; c=np.array([top[0],2.95 if i%4 else 3.25,top[2]]); 
         P,F,U=lathe([(0,-.17),(.10,-.15),(.18,-.08),(.215,0),(.225,.02),(.20,.02),(.19,-.02),(0,-.03)],16,cum=True); b.add('terracotta',P+c,F,U,tint=(.9,.85,.8))
         for k in range(3): q=c+polar(TAU*k/3,.21,.02); chain(b,q,c+[0,.62,0])
         chain(b,c+[0,.62,0],top); star_plant(b,FL,c+[0,-.02,0],h=.17,heads=4,spread=.2,s=.8)
@@ -365,11 +366,14 @@ def terrace_props(b,FL,piers):
         if i%2==0: urn(b,polar(a,11.2-.22,.97),.72); c=polar(a,10.98,.97+.37); star_plant(b,FL,c,h=.26,heads=4,spread=.16,s=.85); 
         else: urn(b,polar(a,10.98,.97),.72,ball=True)
         if i%2==0:
-            for k in range(4): d=polar(TAU*k/4+a,1); ivy(b,bezier([c+d*.16,c+d*.27+[0,.05,0],c+d*.27-[0,rng.uniform(.3,.7),0]],8),.055,.055,out=d)
+            for k in range(4): d=polar(TAU*k/4+a,1); ivy(b,bezier([c+d*.05-[0,.03,0],c+d*.14+[0,.13,0],c+d*.36+[0,.09,0],c+d*.27-[0,rng.uniform(.3,.7),0]],14),.055,.055,out=d)
     for a in (math.radians(17),math.radians(-17)):                                                            # clipped trees in square tubs beside the door
-        c=polar(a,8.9); P,F,_=box(c+[0,.24,0],(.56,.46,.56),.02); b.add('oak',P,F,tint=(.85,.95,1.0),tess=.4)
+        c=polar(a,8.9); 
+        for (dx,dz,wx,wz) in ((0,.265,.56,.03),(0,-.265,.56,.03),(.265,0,.03,.50),(-.265,0,.03,.50)):                # open box: four boarded sides, soil a hand below the rim
+            for q in range(3): P,F,_=box(c+[dx,.095+.15*q,dz],(wx,.144,wz),.006); b.add('oak',P,F,tint=np.array((.85,.95,1.0))*rng.uniform(.82,1.06))
+        P,F,_=box(c+[0,.05,0],(.50,.04,.50),0); b.add('oak',P,F)
         for (dx,dz) in ((-1,-1),(1,-1),(-1,1),(1,1)): P,F,U=lathe([(.045,0),(.045,.50),(.06,.53),(.05,.60),(0,.64)],8); b.add('gold',P+c+[dx*.28,.0,dz*.28],F,U)
-        P,F,U=lathe([(.24,.46),(0,.47)],8); b.add('soil',P+c,F,None); rod(b,'bark',[c+[0,.4,0],c+[.02,.9,0],c+[0,1.25,.01]],.032,8)
+        P=c+np.array([(x*.125,.395+.02*math.cos(x*.8)*math.cos(z*.8),z*.125) for z in range(-2,3) for x in range(-2,3)]); F=grid_faces(5,5); n1=np.cross(P[F[0][1]]-P[F[0][0]],P[F[0][2]]-P[F[0][0]]); b.add('soil',P,F if n1[1]>0 else F[:,::-1],None); rod(b,'bark',[c+[0,.4,0],c+[.02,.9,0],c+[0,1.25,.01]],.032,8)
         for (y,r) in ((1.55,.42),(2.22,.27)):
             m=int(2300*(r/.42)**2); 
             for i in range(m): z=1-2*(i+.5)/m; th=i*2.39996; d=np.array([math.sqrt(1-z*z)*math.sin(th),z,math.sqrt(1-z*z)*math.cos(th)]); sh=rng.uniform(0,1); P,F,U=leaf(.060,.036,.4,.2,1,2); b.add('leaf',xf(P,look(norm(d*.55+norm(np.cross(d,rng.normal(0,1,3)))*.85-np.array([0,.30,0]))),c+[0,y,0]+d*r*(.84+.16*sh**.6+.018*math.sin(d[0]*9)*math.sin(d[2]*8+d[1]*7))),F,U,tint=jitter(np.array((.44,.62,.36))*(.55+.45*sh),.16),crease=80)
@@ -393,7 +397,7 @@ def build(b,piers,meta0):
     FL=[]; meta={}; meta['apex']=shell(b); porch(b); interior(b,FL); terrace_props(b,FL,piers)
     lamps=[]
     for (k,a,r) in LAMPS: a=math.radians(a); p=polar(a,r); lamps.append(dict(base=p.tolist(),flame=lamp(b,p,a,1.0 if k=='ext' else .92),kind=k))
-    gz=meta0['gate_z']; G=[((sx*1.78,-15.0,gz+1.28),(0,0,1)) for sx in (-1,1)]+[((sx*2.55,-13.9,17.98),(0,0,1)) for sx in (-1,1)]
+    gz=meta0['gate_z']; G=[((sx*1.78,-15.0,gz+1.28),(0,0,1)) for sx in (-1,1)]+[((sx*2.55,-13.9,17.98),(0,0,1)) for sx in (-1,1)]+[((12.3,-14.6,6.48),(0,0,1)),((9.35,-14.9,6.48),(0,0,1)),((-6.9,-13.6,8.40),(-.635,0,.772)),((6.9,-13.6,8.40),(.635,0,.772))]
     for c,o in G: wall_lantern(b,c,o)
     meta['gate_lanterns']=[list(map(float,c)) for c,o in G]
     doors={}
