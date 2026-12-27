@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Before/After table from eye.py + eye_extra.py reports. usage: compare.py > table.md   (reads eye_before/, eye_after/)"""
-import json, os
+import json, os, sys
+D=dict(before='',after=(sys.argv[1].rstrip('/')+'/') if len(sys.argv)>1 else '')
 V=['hero','front','back','side','high','low','inside','princess']
-def rep(s,v): return json.load(open(f'eye_{s}/report.json' if v=='hero' else f'eye_{s}/views/{v}/report.json'))
-X={s:json.load(open(f'eye_{s}/extra.json')) for s in ('before','after')}
+def rep(s,v): return json.load(open(f'{D[s]}eye_{s}/report.json' if v=='hero' else f'{D[s]}eye_{s}/views/{v}/report.json'))
+X={s:json.load(open(f'{D[s]}eye_{s}/extra.json')) for s in ('before','after')}
 def cell(r): c=[(x['lap_var'],i,j) for i,row in enumerate(r['grid_3x3']) for j,x in enumerate(row)]; m=min(c); return m[0],'上中下'[m[1]]+'左中右'[m[2]]
 def f(x): return f'{x:g}'
 def row(v):
@@ -21,8 +22,8 @@ def row(v):
     return o
 if __name__=='__main__':
     for v in V: print(f'### {v}\n\n| 指標 | Before | After | 差 |\n|---|---|---|---|'); print('\n'.join(row(v))+'\n')
-    if os.path.exists('eye_after/regions/report.json'):
-        R={s:json.load(open(f'eye_{s}/regions/report.json')) for s in X}; print('### hero の領域別\n'); print(json.dumps({k:type(x).__name__ for k,x in R['before'].items()})[:0])
+    if os.path.exists(D['after']+'eye_after/regions/report.json'):
+        R={s:json.load(open(f'{D[s]}eye_{s}/regions/report.json')) for s in X}; print('### hero の領域別\n'); print(json.dumps({k:type(x).__name__ for k,x in R['before'].items()})[:0])
         A,B=[r.get('regions',r) for r in (R['before'],R['after'])]; L=lambda q: {i['name']:i for i in q} if isinstance(q,list) else q; A,B=L(A),L(B); print('| 領域 | lap_var | 平均の明るさ | p99 | ≥250 |\n|---|---|---|---|---|')
         for k in A:
             p,q=A[k],B[k]; w=lambda *n: next((f"{f(p[m])} → {f(q[m])}" for m in n if m in p),'—'); print(f"| {k} | {w('lap_var','laplacian_var')} | {w('mean_brightness','mean')} | {w('p99_brightness','p99')} | {w('highlight_ratio_ge250','ge250')} |")
