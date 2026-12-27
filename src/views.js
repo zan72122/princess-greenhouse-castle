@@ -2,7 +2,7 @@
 const lit = { lamps: 1, bloom: 1, door: 1 };
 export const VIEWS = {
   front:    { pos: [0, -3.5, 66], at: [0, -6.2, 0], fov: 36, princess: [0, 10.1, 0], ...lit },
-  hero:     { pos: [35.5, 6.5, 46], at: [.6, -4.6, 1.5], fov: 35, princess: [2.1, 9.6, .35], ...lit },
+  hero:     { pos: [41, 5.5, 55], at: [.8, -7.2, 1.5], fov: 34, princess: [2.1, 9.6, .35], ...lit },
   back:     { pos: [-27, 5, -52], at: [0, -5.2, 0], fov: 36, princess: [-6.5, -7.3, 3.6], ...lit },
   side:     { pos: [-64, -1, 9], at: [0, -7.2, 4.5], fov: 36, princess: [-8.6, 2.5, -1.5], ...lit },
   high:     { pos: [21, 36, 33], at: [0, -4.5, 1.5], fov: 36, princess: [2.1, 9.6, .35], ...lit },

@@ -397,7 +397,7 @@ def bridge(b, p0, p1, y, w=3.3, n=3):
         x=c+pw
     ol+=[(L,y)]; ol=np.array(ol); 
     for sg in (1,-1):
-        W=flat_map(p0+side*sg*w/2,u*(1 if sg>0 else -1)) if True else None
+        W=flat_map((p0+side*sg*w/2)*[1,0,1],u*(1 if sg>0 else -1))
         q=ol if sg>0 else ol*[-1,1]; q=np.array(q); ar=.5*np.sum(q[:,0]*np.roll(q[:,1],-1)-np.roll(q[:,0],-1)*q[:,1]); q=q if ar>0 else q[::-1]
         gx=np.arange(.6,L,.9); g=np.array([(xx*(1 if sg>0 else -1),yy) for xx in gx for yy in np.arange(ybot+1,y,.9)]); g=g[inside(g,offset(q,-.2))]
         P2,T=cdt([q],g); b.add('ashlar',W(P2[:,0],P2[:,1],np.zeros(len(P2))),T,P2)

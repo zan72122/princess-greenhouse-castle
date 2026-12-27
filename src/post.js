@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { SKY, COMMON } from './glsl.js';
+import { SKY, COMMON, SUNCOL } from './glsl.js';
 import { ENV, CLOUD_Y } from './env.js';
 
 const VS = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }';
@@ -22,19 +22,19 @@ export class Post {
     this.shaft = mk(/* glsl */`varying vec2 vUv; uniform sampler2D tD; uniform mat4 uPI,uCW,uShM; uniform highp sampler2D tSh; uniform vec3 uCam; ${SKY}
       float unpackD(vec4 c){ return dot(c,vec4(1.,1./256.,1./65536.,1./16777216.)*(255./256.)); }
       void main(){ float d=textureLod(tD,vUv,0.).x; vec4 p=uPI*vec4(vec3(vUv,d)*2.-1.,1.); vec3 w=(uCW*vec4(p.xyz/p.w,1.)).xyz, v=w-uCam; float L=min(length(v),95.); v=normalize(v); float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))), s=0.; const int N=28; float st=L/float(N);
-        for(int i=0;i<N;i++){ vec3 q=uCam+v*(float(i)+j)*st; vec4 c=uShM*vec4(q,1.); c.xyz/=c.w; float lit=1.; if(all(greaterThan(c.xyz,vec3(0.)))&&all(lessThan(c.xyz,vec3(1.)))) lit=step(c.z-.0015,unpackD(textureLod(tSh,c.xy,0.))); float den=.30+1.5*exp(-max(0.,q.y+40.)*.05)+(length(q.xz)<6.1&&q.y>0.&&q.y<10.?1.7:0.); s+=lit*den*st; }
+        for(int i=0;i<N;i++){ vec3 q=uCam+v*(float(i)+j)*st; vec4 c=uShM*vec4(q,1.); c.xyz/=c.w; float lit=1.; if(all(greaterThan(c.xyz,vec3(0.)))&&all(lessThan(c.xyz,vec3(1.)))) lit=step(c.z-.0015,unpackD(textureLod(tSh,c.xy,0.))); float den=.22+1.1*exp(-max(0.,q.y+40.)*.06)+(length(q.xz)<6.1&&q.y>0.&&q.y<10.?.8:0.); s+=lit*den*st; }
         gl_FragColor=vec4(s,0.,0.,1.); }`, { tD: v(null), uPI: v(new THREE.Matrix4()), uCW: v(new THREE.Matrix4()), uShM: v(new THREE.Matrix4()), tSh: v(null), uCam: v(new THREE.Vector3()), uSun: ENV.uSun });
     this.blur = mk(/* glsl */`varying vec2 vUv; uniform sampler2D tA,tS,tD; uniform vec2 uDir; uniform float uN,uF; float lz(vec2 u){ float d=textureLod(tD,u,0.).x; return uN*uF/(uF-d*(uF-uN)); }
       void main(){ float z=lz(vUv),w=0.; vec2 s=vec2(0.); for(int i=-3;i<=3;i++){ vec2 u=vUv+uDir*float(i); float k=exp(-float(i*i)*.16)*exp(-abs(lz(u)-z)/(z*.012+.02)); s+=vec2(textureLod(tA,u,0.).r,textureLod(tS,u,0.).r)*k; w+=k; } gl_FragColor=vec4(s/w,0.,1.); }`, { tA: v(null), tS: v(null), tD: v(null), uDir: v(new THREE.Vector2()), uN: v(.1), uF: v(3000) });
     this.blur2 = mk(this.blur.fragmentShader.replace('textureLod(tS,u,0.).r', 'textureLod(tA,u,0.).g'), { ...THREE.UniformsUtils.clone(this.blur.uniforms) });
     this.comp = mk(/* glsl */`varying vec2 vUv; uniform sampler2D tC,tA,tD; uniform mat4 uPI,uCW; uniform vec3 uCam; uniform float uAO; ${COMMON}${SKY}
-      void main(){ vec4 c=texture2D(tC,vUv); float d=textureLod(tD,vUv,0.).x; vec2 as=textureLod(tA,vUv,0.).rg; vec3 col=min(c.rgb,vec3(60.)); vec4 p=uPI*vec4(vec3(vUv,d)*2.-1.,1.); vec3 w=(uCW*vec4(p.xyz/p.w,1.)).xyz, v=w-uCam; float L=length(v); v/=L;
+      void main(){ vec4 c=texture2D(tC,vUv); float d=textureLod(tD,vUv,0.).x; vec2 as=textureLod(tA,vUv,0.).rg; vec3 col=min(c.rgb,vec3(26.)); vec4 p=uPI*vec4(vec3(vUv,d)*2.-1.,1.); vec3 w=(uCW*vec4(p.xyz/p.w,1.)).xyz, v=w-uCam; float L=length(v); v/=L;
         if(d<1.&&L<420.){ float a=mix(1.,as.x,uAO); float lum=dot(col,vec3(.3,.6,.1)); a=mix(a,1.,smoothstep(.9,3.5,lum)); col*=mix(vec3(.27,.25,.46),vec3(1.),a);                    // contact shade leans blue-violet
-          float y0=${(CLOUD_Y + 7).toFixed(1)}, H=5.5; float a0=exp(-clamp((uCam.y-y0)/H,-4.,30.)), a1=exp(-clamp((w.y-y0)/H,-4.,30.)); float dy=w.y-uCam.y; float hf=abs(dy)>.05?H*abs(a0-a1)/abs(dy):a0; float od=L*(.00085+.055*hf);
+          float y0=${(CLOUD_Y + 7).toFixed(1)}, H=5.5; float a0=exp(-clamp((uCam.y-y0)/H,-4.,30.)), a1=exp(-clamp((w.y-y0)/H,-4.,30.)); float dy=w.y-uCam.y; float hf=abs(dy)>.05?H*abs(a0-a1)/abs(dy):a0; float od=L*(.00042+.030*hf);
           vec3 fd=normalize(vec3(v.x,.03+max(v.y,0.),v.z)); vec3 fc=skyClear(fd,0.)*.92; float f=1.-exp(-od); col=mix(col,fc,f); }
-        float mu=max(0.,dot(v,uSun)); float ph=.35+1.9*pow(mu,5.); col+=vec3(3.6,2.05,.98)*as.y*.00072*ph;
+        float mu=max(0.,dot(v,uSun)); float ph=.35+1.9*pow(mu,5.); col+=${SUNCOL}*as.y*.00036*ph;
         gl_FragColor=vec4(col,1.); }`, { tC: v(null), tA: v(null), tD: v(null), uPI: v(new THREE.Matrix4()), uCW: v(new THREE.Matrix4()), uCam: v(new THREE.Vector3()), uAO: v(1), uSun: ENV.uSun });
-    this.down = mk(/* glsl */`varying vec2 vUv; uniform sampler2D t; uniform vec2 px; uniform float uFirst; vec3 s(vec2 o){ vec3 c=texture2D(t,vUv+o*px).rgb; if(uFirst>.5){ float l=max(c.r,max(c.g,c.b)); c*=max(0.,l-1.15)/max(l,1e-4); c=c/(1.+l*.06);} return c; }
+    this.down = mk(/* glsl */`varying vec2 vUv; uniform sampler2D t; uniform vec2 px; uniform float uFirst; vec3 s(vec2 o){ vec3 c=texture2D(t,vUv+o*px).rgb; if(uFirst>.5){ float l=max(c.r,max(c.g,c.b)); c*=max(0.,l-1.15)/max(l,1e-4); c=c/(1.+l*.16);} return c; }
       void main(){ vec3 c=s(vec2(0.))*.125+(s(vec2(-2,2))+s(vec2(2,2))+s(vec2(-2,-2))+s(vec2(2,-2)))*.03125+(s(vec2(0,2))+s(vec2(-2,0))+s(vec2(2,0))+s(vec2(0,-2)))*.0625+(s(vec2(-1,1))+s(vec2(1,1))+s(vec2(-1,-1))+s(vec2(1,-1)))*.125; gl_FragColor=vec4(c,1.); }`, { t: v(null), px: v(new THREE.Vector2()), uFirst: v(0) });
     this.up = mk(/* glsl */`varying vec2 vUv; uniform sampler2D t; uniform vec2 px; uniform float k; void main(){ vec3 c=texture2D(t,vUv).rgb*4.; for(int i=0;i<4;i++){ vec2 o=i==0?vec2(1,0):i==1?vec2(-1,0):i==2?vec2(0,1):vec2(0,-1); c+=texture2D(t,vUv+o*px).rgb*2.; vec2 e=vec2(o.x+o.y,o.x-o.y); c+=texture2D(t,vUv+e*px).rgb; } gl_FragColor=vec4(c/16.*k,1.); }`, { t: v(null), px: v(new THREE.Vector2()), k: v(1) }, { blending: THREE.AdditiveBlending, transparent: true });
     this.fin = mk(/* glsl */`varying vec2 vUv; uniform sampler2D tC,tB; uniform float uBloom,uExp,uT; uniform vec2 uRes; ${COMMON}

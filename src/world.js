@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import LIGHT from './light.json';
 import { buildGeometry } from './loader.js';
 import { makeMaterials, U } from './materials.js';
 import { ENV, skyDome, cloudRelief, cloudSea, mountains, bakeEnvironment } from './env.js';
@@ -15,7 +16,7 @@ export async function loadWorld(renderer, base, q, onProgress) {
   await Promise.all(jobs);
   const scene = new THREE.Scene(); ENV.uSun.value.set(...meta.sun).normalize(); ENV.uClouds.value = cl; ENV.uHeight.value = cloudRelief(renderer, q.level > 1 ? 1024 : 512); U.uTime = ENV.uTime = U.uTime;
   const dome = skyDome(); scene.environment = bakeEnvironment(renderer, dome); scene.add(dome);
-  const mats = makeMaterials(tex, q), sun = new THREE.DirectionalLight(new THREE.Color().setRGB(3.6 / 3.6, 2.05 / 3.6, .98 / 3.6), 3.6 * Math.PI);
+  const mats = makeMaterials(tex, q), sun = new THREE.DirectionalLight(new THREE.Color().setRGB(...LIGHT.sunColor.map(x => x / LIGHT.sunColor[0])), LIGHT.sunColor[0] * Math.PI);
   const c = new THREE.Vector3(2, -13, 9); sun.position.copy(ENV.uSun.value).multiplyScalar(90).add(c); sun.target.position.copy(c); sun.castShadow = true; const S = sun.shadow; S.mapSize.set(q.shadow, q.shadow); Object.assign(S.camera, { left: -37, right: 37, top: 33, bottom: -30, near: 10, far: 175 }); S.bias = -.0006; S.normalBias = .035; S.radius = 2.2; scene.add(sun, sun.target);
   const doors = {}, noCast = new Set(['glass', 'wglass', 'stained', 'lampglass', 'room', 'curtain', 'floor_gh', 'soil']);
   for (const e of meta.meshes) {

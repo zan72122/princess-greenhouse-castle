@@ -5,15 +5,15 @@ import sys, pickle, json, time, numpy as np, trimesh, math, multiprocessing as m
 from embreex import rtcore_scene as rs
 from embreex.mesh_construction import TriangleMesh
 W=sys.argv[1]; NR=int(sys.argv[2]) if len(sys.argv)>2 else 96
-SUN=np.array([-.90,.235,.36]); SUN/=np.linalg.norm(SUN)
-SUNC=np.array([3.6,2.05,.98])
+LT=json.load(open(__import__('os').path.join(__import__('os').path.dirname(__file__),'../src/light.json'))); SUN=np.array(LT['sun']); SUN/=np.linalg.norm(SUN); SUNC=np.array(LT['sunColor'])
 ALB=dict(ashlar=(.52,.45,.36),trim=(.62,.55,.45),slate=(.13,.16,.22),oak=(.25,.17,.11),iron_gh=(.34,.46,.42),gold=(.6,.42,.18),leaf=(.13,.22,.08),rock=(.27,.24,.21),ground=(.16,.18,.09),paving=(.47,.41,.34),room=(.75,.5,.28),curtain=(.45,.12,.10),soil=(.09,.06,.045),bark=(.2,.2,.12),terracotta=(.5,.24,.15),copper=(.24,.45,.40),floor_gh=(.48,.42,.36),iron_lamp=(.08,.1,.11),iron_dark=(.05,.05,.06),wax=(.8,.75,.65))
 SKIP={'glass','lampglass','wglass','stained'}
 def sky(d):
     """dusk dome radiance used by the bake: warm band toward the sun, violet zenith, cool opposite side, cloud bounce below"""
-    y=d[...,1]; h=np.array([SUN[0],0,SUN[2]]); h/=np.linalg.norm(h); az=(d[...,0]*h[0]+d[...,2]*h[2])/np.sqrt(np.maximum(1e-6,1-y*y)); w=np.clip(az*.5+.5,0,1)[...,None]**1.6
-    hor=w*np.array([1.30,.62,.36])+(1-w)*np.array([.40,.34,.56]); zen=np.array([.17,.21,.46]); low=w*np.array([.62,.36,.30])+(1-w)*np.array([.23,.21,.36])
-    t=np.clip(y,0,1)[...,None]**.55; up=hor*(1-t)+zen*t; k=np.clip(-y*4,0,1)[...,None]; return np.where(y[...,None]>=0,up,hor*(1-k)*.8+low*(k+.0*k))
+    V=lambda k: np.array(LT[k]); y=d[...,1]; h=np.array([SUN[0],SUN[2]]); h/=np.linalg.norm(h); az=(d[...,0]*h[0]+d[...,2]*h[1])/np.sqrt(np.maximum(1e-6,1-y*y)); w=np.clip(az*.5+.5,0,1)[...,None]**1.6; t=np.sqrt(np.maximum(y,0))[...,None]
+    hor=(1-w)*V('horOpp')+w*V('horSun')+V('belt')*np.exp(-((y[...,None]-.16)/.10)**2)*(1-w); mid=(1-w)*V('midOpp')+w*V('midSun'); a=np.minimum(1,t*2.1); b=np.clip((t-.30)/.70,0,1)
+    up=(hor*(1-a)+mid*a)*(1-b)+V('zenith')*b; g=np.maximum(0,d@SUN)[...,None]; up=up+V('glow')*(g**6*.30+g**40*.9); up=up*1.12                      # clouds in the dome add a little
+    low=(1-w)*np.array(LT['below'][0])+w*np.array(LT['below'][1]); k=np.clip(-y*4,0,1)[...,None]; return np.where(y[...,None]>=0,up,hor*(1-k)*.9+low*k)
 def hemi(n, N, rng):
     m=len(n); u1=(np.arange(N)[None]+rng.random((m,N)))/N; u2=(np.arange(N)[None]*.6180339887+rng.random((m,1)))%1
     r=np.sqrt(u1); ph=2*math.pi*u2; l=np.stack([r*np.cos(ph),r*np.sin(ph),np.sqrt(np.maximum(0,1-u1))],-1)

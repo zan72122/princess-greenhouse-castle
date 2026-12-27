@@ -124,7 +124,7 @@ export function makeMaterials(tex, quality) {
   M.ground = std('ground', 'ground', 3, {}, { color: 'diffuseColor.rgb*=.75+.5*fbm3(vWP*.4);' });
   M.wax = std('wax', null, 1, { roughness: .5 });
   M.curtain = std('curtain', 'fabric', .25, { side: THREE.DoubleSide, roughness: .9 }, { color: 'diffuseColor.rgb*=vec3(.62,.13,.12);', emissive: 'totalEmissiveRadiance+=diffuseColor.rgb*vTint.w*uRoomF*1.1;', uniforms: { uRoomF: U.uRoom }, fragPars: 'uniform float uRoomF;' });
-  M.room = std('room', null, 1, { color: 0xb98a5a, roughness: .9 }, { fragPars: 'uniform float uRoomF;', uniforms: { uRoomF: U.uRoom }, emissive: 'totalEmissiveRadiance+=vec3(1.,.52,.20)*vTint.w*uRoomF*(1.5+.7*n3(vWP*1.4));' });
+  M.room = std('room', null, 1, { color: 0xb98a5a, roughness: .9 }, { fragPars: 'uniform float uRoomF;', uniforms: { uRoomF: U.uRoom }, emissive: 'totalEmissiveRadiance+=vec3(1.,.47,.15)*vTint.w*uRoomF*(.62+.42*n3(vWP*1.4));' });
   // leaded castle glazing: diamond quarries held in lead cames
   M.wglass = patch(new THREE.MeshPhysicalMaterial({ name: 'wglass', color: 0x9fb4bd, roughness: .10, metalness: 0, transparent: true, opacity: .34, depthWrite: true, envMapIntensity: 1.5 }), {
     baked: true, key: 'wglass', color: `vec2 q=vec2(vUvW.x+vUvW.y*.62,vUvW.x-vUvW.y*.62)/.15; vec2 cell=floor(q), fq=abs(fract(q)-.5); float came=smoothstep(.435,.47,max(fq.x,fq.y)); float cid=h31(vec3(cell,3.)); diffuseColor.rgb*=.75+.5*cid; diffuseColor=mix(diffuseColor,vec4(.045,.047,.055,1.),came);`,
@@ -133,7 +133,7 @@ export function makeMaterials(tex, quality) {
   M.stained = patch(new THREE.MeshPhysicalMaterial({ name: 'stained', color: 0xffffff, roughness: .18, transparent: true, opacity: .82, envMapIntensity: 1.2 }), {
     baked: true, key: 'stained', vertPars: 'varying vec2 vUvW;', vert: 'vUvW=uv;', fragPars: 'varying vec2 vUvW; uniform float uRoomF;', uniforms: { uRoomF: U.uRoom },
     color: `vec2 p=(vUvW-.5)*2.; float r=length(p), a=atan(p.y,p.x)/6.2831853; float ring=r<.20?0.:r<.44?1.:r<.70?2.:3.; float n=ring<.5?5.:ring<1.5?20.:ring<2.5?20.:40.; float k=floor(a*n), fa=abs(fract(a*n)-.5); float idc=h31(vec3(k,ring,2.)); vec3 pal=mod(k+ring,4.)<1.?vec3(.95,.55,.16):mod(k+ring,4.)<2.?vec3(.62,.10,.22):mod(k+ring,4.)<3.?vec3(.12,.24,.62):vec3(.10,.46,.44); if(ring<.5) pal=vec3(1.,.72,.26); float edge=max(smoothstep(.5-.018*n/6.28/max(r,.12)*.55,.5,fa),max(smoothstep(.012,.006,abs(r-.20)),max(smoothstep(.012,.006,abs(r-.44)),smoothstep(.012,.006,abs(r-.70))))); diffuseColor=vec4(pal*(.55+.6*idc)*(1.-edge),.9);`,
-    emissive: 'totalEmissiveRadiance+=diffuseColor.rgb*uRoomF*1.9*(1.-.55*r)*(.75+.5*n3(vWP*2.));',
+    emissive: 'totalEmissiveRadiance+=diffuseColor.rgb*uRoomF*1.25*(1.-.55*r)*(.75+.5*n3(vWP*2.));',
   });
   M.leaf = std('leaf', 'leaf', 1, { side: THREE.DoubleSide, roughness: 1.0 }, { lamps: false, color: 'diffuseColor.rgb*=vec3(.62,.80,.52);', ...LEAF_LIGHT });
   M.glass = glass(tex, true);
