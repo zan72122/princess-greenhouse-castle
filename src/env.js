@@ -27,7 +27,7 @@ export function cloudRelief(renderer, size = 1024) {
     vec2 h2(vec2 p,float n,float s){ p=mod(p,n); vec3 a=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)+s*.137); a+=dot(a,a.yzx+33.33); return fract((a.xx+a.yz)*a.zy); }
     float gn(vec2 p,float n,float s){ p*=n; vec2 i=floor(p),f=fract(p),u=f*f*(3.-2.*f); float a=h2(i,n,s).x,b=h2(i+vec2(1,0),n,s).x,c=h2(i+vec2(0,1),n,s).x,d=h2(i+1.,n,s).x; return mix(mix(a,b,u.x),mix(c,d,u.x),u.y); }
     float bil(vec2 p,float n,float s){ p*=n; vec2 i=floor(p),f=fract(p); float h=0.; for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 o=vec2(x,y); vec2 r=h2(i+o,n,s); vec2 q=o+r-f; float R=.62+.42*h2(i+o,n,s+3.).y; float k=1.-dot(q,q)/(R*R); if(k>0.) h=max(h,sqrt(k)*R);} return h; }
-    float H(vec2 p){ vec2 w=vec2(gn(p,5.,1.)+.5*gn(p,11.,2.),gn(p,5.,3.)+.5*gn(p,11.,4.))*.060; p+=w; float m=smoothstep(.30,.78,gn(p,3.,9.)); float h=bil(p,4.,11.)*.70*(.35+.65*m); float k=smoothstep(.08,.55,h); h+=bil(p+h*.03,9.,12.)*.26*k; h+=bil(p,21.,13.)*.095*k; h+=bil(p,48.,14.)*.034*k; h+=bil(p,110.,15.)*.011*k; h+=gn(p,16.,5.)*.03+gn(p,7.,6.)*.06; return h; }
+    float H(vec2 p){ vec2 w=vec2(gn(p,5.,1.)+.5*gn(p,11.,2.),gn(p,5.,3.)+.5*gn(p,11.,4.))*.060; p+=w; float m=smoothstep(.30,.78,gn(p,3.,9.)); float h=bil(p,4.,11.)*.70*(.35+.65*m); float k=smoothstep(.08,.55,h); h+=bil(p+h*.03,10.,12.)*.36*k; h+=bil(p-h*.02,23.,13.)*.170*k; h+=bil(p+h*.011,52.,14.)*.078*k; h+=bil(p,118.,15.)*.032*k; h+=gn(p,16.,5.)*.03+gn(p,7.,6.)*.06; return h; }
     void main(){ float e=1./${size.toFixed(1)}; float h=H(v); gl_FragColor=vec4(h,(H(v+vec2(e,0.))-H(v-vec2(e,0.)))/(2.*e),(H(v+vec2(0.,e))-H(v-vec2(0.,e)))/(2.*e),bil(v,150.,15.)); }` });
   const sc = new THREE.Scene(); const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); q.frustumCulled = false; sc.add(q);
   const old = renderer.getRenderTarget(); renderer.setRenderTarget(rt); renderer.render(sc, new THREE.Camera()); renderer.setRenderTarget(old); q.geometry.dispose(); m.dispose(); return rt.texture;
@@ -56,9 +56,10 @@ export function cloudSea(quality) {
       float nl=dot(n,uSun), wrap=clamp((nl+.42)/1.42,0.,1.); wrap*=wrap; float h=clamp((h0)/16.,0.,1.3);
       float thin=pow(clamp(1.-dot(n,V),0.,1.),2.), fw=pow(max(0.,dot(-V,uSun)),5.);
       vec3 sun=${SUNCOL};
-      vec3 amb=mix(vec3(.095,.095,.24),vec3(.27,.225,.43),clamp(n.y*.5+.5,0.,1.))*(.42+.70*h);
+      float cr=textureLod(uHeight,x*S1+dr1(),0.).r-textureLod(uHeight,x*S1+dr1(),5.2).r, cs=textureLod(uHeight,x*S1+dr1(),0.).r-textureLod(uHeight,x*S1+dr1(),3.4).r; float cav=clamp(.62+cr*1.5+cs*2.2,.10,1.45);
+      vec3 amb=mix(vec3(.095,.095,.24),vec3(.27,.225,.43),clamp(n.y*.5+.5,0.,1.))*(.42+.70*h)*cav;
       vec2 hd=normalize(uSun.xz); float az=dot(normalize(vW.xz),hd)*.5+.5; amb+=vec3(.20,.075,.06)*az*az*(.35+.65*h);
-      vec3 c=sun*wrap*sh*.50+amb+sun*(fw*thin*.60+.05*thin*sh)+sun*vec3(.9,.40,.5)*.035*(1.-sh)*h;
+      vec3 c=sun*wrap*sh*.50*mix(.55,1.12,clamp(cav,0.,1.))+amb+sun*(fw*thin*.60+.05*thin*sh)+sun*vec3(.9,.40,.5)*.035*(1.-sh)*h;
       vec3 d=-V; vec3 fogc=skyClear(normalize(vec3(d.x,max(d.y,.004)+.012,d.z)),0.); float f=1.-exp(-pow(dist/1250.,1.5)); c=mix(c,fogc,f);
       gl_FragColor=vec4(c,1.); }` });
   const o = new THREE.Mesh(g, m); o.name = 'cloudsea'; o.frustumCulled = false; return o;

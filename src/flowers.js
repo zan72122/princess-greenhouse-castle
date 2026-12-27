@@ -56,7 +56,7 @@ export function makeFlowers(meta, quality) {
     color: /* glsl */`{ float s=vK.z,t=abs(vK.w); vec3 col;
       if(vK.x<.5){ float vein=smoothstep(.10,.0,t)*.35+smoothstep(.06,.0,abs(fract(t*3.+s*.6)-.5))*.18*smoothstep(1.,.2,s); vec3 tip=vCA*vCA, mid=mix(vCA,vec3(1.),.45), core=vec3(1.,.90,.62); col=mix(core,mid,smoothstep(.04,.34,s)); col=mix(col,tip,smoothstep(.45,1.,s)); col*=1.-vein*.45; col=mix(vec3(.42,.52,.58)*mix(vec3(1.),vCA,.7),col,.35+.65*vBl); }
       else if(vK.x<1.5) col=vec3(.16,.26,.10)*(.7+.5*s); else col=mix(vec3(.75,.80,.50),vec3(1.,.66,.16),smoothstep(.7,.85,s)); diffuseColor.rgb=col; gAO=mix(.62,1.,smoothstep(0.,.5,s)); }`,
-    emissive: /* glsl */`{ float s=vK.z; float pu=.86+.14*sin(uTime*1.3+vRnd*40.); float g=uGlow*vBl*pu; vec3 e=vec3(0.); if(vK.x<.5){ float edge=pow(abs(vK.w),3.); e=mix(vec3(1.,.72,.34)*1.9,vCA*vec3(.46,.72,1.)*(.62+.50*edge),smoothstep(.02,.42,s))*(1.05-.42*s)*(1.-.25*smoothstep(.10,.0,abs(vK.w))); } else if(vK.x>1.5) e=vec3(1.,.62,.18)*2.4*smoothstep(.7,.85,s); totalEmissiveRadiance+=e*g; }`,
+    emissive: /* glsl */`{ float s=vK.z; float pu=.86+.14*sin(uTime*1.3+vRnd*40.); float g=uGlow*vBl*pu; vec3 e=vec3(0.); if(vK.x<.5){ float edge=pow(abs(vK.w),3.); e=mix(vec3(1.,.72,.34)*1.9,vCA*vec3(.46,.72,1.)*(.62+.50*edge),smoothstep(.02,.42,s))*(1.05-.42*s)*(1.-.25*smoothstep(.10,.0,abs(vK.w))); } else if(vK.x>1.5) e=vec3(1.,.62,.18)*2.4*smoothstep(.7,.85,s); totalEmissiveRadiance+=e*g*1.7; }`,
     light: '#if defined(RE_IndirectDiffuse)\n iblIrradiance=(vIL2*1.05+uStarCol*uStar*.10)*PI*gAO;\n#endif',
   });
   mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = true; mesh.name = 'starflowers'; group.add(mesh);

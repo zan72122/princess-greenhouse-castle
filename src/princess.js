@@ -1,0 +1,70 @@
+import * as THREE from 'three';
+import { patch, U } from './materials.js';
+import { buildGeometry } from './loader.js';
+
+const P = { uLag: { value: new THREE.Vector3() }, uHead: { value: new THREE.Vector2() }, uTipL: { value: 0 }, uAct: { value: 0 } };
+/** cloth lags behind the glide, hair follows softly, the head turns toward what she looks at. aW runs 0 at the root to 1 at the hem or tip */
+const MOVE = k => /* glsl */`{ float w=aW; float t=uTime; float lift=${k.toFixed(3)};
+  float hk=smoothstep(1.300,1.430,transformed.y); if(${k < .06 ? 'true' : 'false'}){ float a=uHead.x*hk,b=uHead.y*hk; mat2 R=mat2(cos(a),-sin(a),sin(a),cos(a)); vec3 q=transformed-vec3(0.,1.41,-.014); q.xz=R*q.xz; q.yz=mat2(cos(b),sin(b),-sin(b),cos(b))*q.yz; transformed=q+vec3(0.,1.41,-.014); }
+  float ph=atan(transformed.x,transformed.z); float br=sin(t*1.7)*.0016*smoothstep(1.02,1.16,transformed.y)*(1.-smoothstep(1.22,1.32,transformed.y)); transformed.z+=br;
+  vec2 d=vec2(sin(t*.9+ph*2.)*.5+sin(t*1.63+ph*3.+1.)*.3,cos(t*.77+ph*2.)*.5+cos(t*1.41+ph*3.)*.3)*.16; transformed.xz+=(uLag.xz+d*(.35+uAct))*lift*w*w; }`;
+const VP = 'uniform vec3 uLag; uniform vec2 uHead; uniform float uAct; varying vec3 vOP; varying vec2 vUvP;';
+export function makePrincessMaterials(tex, mats) {
+  const mk = (name, C, p, o = {}, k = 0) => { const m = new C({ name: 'pr_' + name, ...p }); return patch(m, { key: 'pr_' + name, dynamic: true, uniforms: P, vertPars: VP, vert: 'vOP=position; vUvP=uv; gAOv=aTint.a;' + MOVE(k), fragPars: 'varying vec3 vOP; varying vec2 vUvP;' + (o.fp || ''), ...o, color: 'gAO=vAOp;' + (o.color || '') }); };
+  const S = THREE.MeshStandardMaterial, Y = THREE.MeshPhysicalMaterial, M = {}, t = (n, r) => { const f = s => { const x = tex[n + s].clone(); x.repeat.set(r[0], r[1]); x.needsUpdate = true; return x; }; return { map: f('_c'), normalMap: f('_n'), roughnessMap: f('_r') }; };
+  // skin: blood-warmed terminator and thin translucency instead of a hard Lambert edge
+  M.skin = mk('skin', S, { roughness: .47 }, { lampK: .8,
+    color: 'diffuseColor.rgb*=.965+.07*fbm3(vOP*130.);', rough: 'roughnessFactor=mix(.52,.38,smoothstep(1.44,1.50,vOP.y))+.10*(n3(vOP*900.)-.5);',
+    light: `#if NUM_DIR_LIGHTS > 0
+ { vec3 Ls=directionalLights[0].direction; float nl=dot(geometryNormal,Ls); float sh=sunShade(); vec3 wr=max(vec3(0.),(vec3(nl)+vec3(.30,.17,.12))/(1.+vec3(.30,.17,.12))); wr*=wr; vec3 ex=max(vec3(0.),wr-max(0.,nl)*vec3(1.)); reflectedLight.directDiffuse+=directionalLights[0].color*ex*(sh*.8+.2)*material.diffuseColor*RECIPROCAL_PI*vec3(1.,.80,.70)*gAO; }
+#endif
+ iblIrradiance*=vec3(1.36,1.30,1.28);` });
+  // hair: two shifted strand highlights (dual lobe) along the lock direction carried by v
+  M.hair = mk('hair', S, { roughness: .62, ...t('hair', [1, 1]), side: THREE.DoubleSide }, { orm: true, lampK: .7, color: 'diffuseColor.rgb*=vec3(.62,.50,.38);',
+    fp: 'vec3 strandT(vec3 N){ vec3 a=dFdx(-vViewPosition),b=dFdy(-vViewPosition); vec2 u=dFdx(vUvP),v=dFdy(vUvP); float dt=u.x*v.y-v.x*u.y; vec3 T=(b*u.x-a*v.x)*sign(dt); T-=N*dot(N,T); return normalize(T+1e-6); } vec3 kk(vec3 T,vec3 N,vec3 V,vec3 Lg,vec3 col){ vec3 H=normalize(Lg+V); float s1=dot(normalize(T+N*.10),H), s2=dot(normalize(T-N*.14),H); float a=pow(sqrt(max(0.,1.-s1*s1)),90.), b=pow(sqrt(max(0.,1.-s2*s2)),22.); float w=smoothstep(-.25,.35,dot(N,Lg)); return (vec3(1.,.92,.80)*a*.07+col*b*.55)*w; }',
+    light: `{ vec3 TT=strandT(geometryNormal); vec3 hc=sqrt(material.diffuseColor)*1.25;
+#if NUM_DIR_LIGHTS > 0
+ float sh=sunShade(); reflectedLight.directSpecular+=directionalLights[0].color*kk(TT,geometryNormal,geometryViewDir,directionalLights[0].direction,hc)*sh*.30*gAO; float back=pow(max(0.,dot(-geometryViewDir,directionalLights[0].direction)),4.)*pow(1.-abs(dot(geometryNormal,geometryViewDir)),2.); reflectedLight.directSpecular+=directionalLights[0].color*hc*back*sh*.55;
+#endif
+ reflectedLight.directSpecular+=uProbe*kk(TT,geometryNormal,geometryViewDir,normalize((viewMatrix*vec4(.1,1.,.2,0.)).xyz),hc)*1.6*gAO; }` }, .05);
+  // eye: painted iris under a clear cornea bulge
+  M.eye = mk('eye', Y, { roughness: .30, clearcoat: 1, clearcoatRoughness: .02, envMapIntensity: 1.0 }, { lamps: true,
+    color: /* glsl */`{ vec2 q=vUvP; q.y+=.02; float r=length(q),a=atan(q.y,q.x); vec3 scl=mix(vec3(.74,.70,.69),vec3(.60,.42,.40),smoothstep(.55,1.,r)); float R=.655; float k=r/R; float fib=n3(vec3(cos(a)*9.,sin(a)*9.,k*2.5))*.6+n3(vec3(cos(a)*24.,sin(a)*24.,k*4.))*.4;
+      vec3 iris=mix(vec3(.035,.070,.20),vec3(.17,.32,.66),smoothstep(.15,1.,fib*.9+.35*(1.-abs(k-.62)*2.))); iris=mix(iris,vec3(.36,.30,.55)*.8,smoothstep(.62,.40,k)*.7); iris=mix(iris,vec3(.50,.56,.92),smoothstep(-.05,-.75,q.y/R)*.62); iris*=mix(1.,.16,smoothstep(.80,1.,k)); iris=mix(iris,vec3(.006,.006,.012),smoothstep(.43,.38,k));
+      diffuseColor.rgb=mix(iris,scl,smoothstep(.965,1.04,k)); diffuseColor.rgb*=mix(.40,1.,smoothstep(.55,.05,q.y)); gAO=max(gAO,.75); }`,
+    light: '{ vec3 R=reflect(-geometryViewDir,geometryNormal); vec3 k1=normalize(vec3(-.42,.62,.70)); reflectedLight.directSpecular+=vec3(1.,.90,.80)*(smoothstep(.955,.968,dot(R,k1))*2.0)+vec3(.55,.62,.95)*smoothstep(.985,.993,dot(R,normalize(vec3(.45,-.50,.80))))*.55; }' });
+  M.lash = mk('lash', S, { color: 0x2a1812, roughness: .55 });
+  const satin = (n, p, o, k) => mk(n, Y, { side: THREE.DoubleSide, sheen: .55, sheenRoughness: .38, sheenColor: new THREE.Color(1, .72, .80), ...p }, o, k);
+  const dt = { map: tex.dress_c, normalMap: tex.dress_n, roughnessMap: tex.dress_r, metalnessMap: tex.dress_r, metalness: 1, roughness: 1, normalScale: new THREE.Vector2(.9, .9) };
+  const weave = 'diffuseColor.rgb*=.94+.12*fbm3(vOP*vec3(60.,9.,60.));';
+  M.dress = satin('dress', dt, { orm: true, lampK: .85, color: weave, light: `
+#if NUM_DIR_LIGHTS > 0
+ { float bt=max(0.,dot(-geometryNormal,directionalLights[0].direction)); reflectedLight.directDiffuse+=directionalLights[0].color*bt*sunShade()*material.diffuseColor*vec3(1.,.62,.60)*.075; }
+#endif` }, .30);
+  M.dress_seam = satin('dress_seam', { color: 0xe9c3b8, roughness: .5 }, {}, 0);
+  M.sash = satin('sash', { color: new THREE.Color().setRGB(.23, .035, .12), roughness: .40, sheenColor: new THREE.Color(1, .55, .75) }, { color: 'diffuseColor.rgb*=.9+.2*n3(vOP*vec3(30.,200.,30.));' }, .10);
+  M.chemise = satin('chemise', { color: new THREE.Color().setRGB(.78, .70, .64), roughness: .8, sheenColor: new THREE.Color(1, .92, .85) }, { color: weave }, .30);
+  M.gold = mk('gold', S, { ...t('gold', [3, 3]), metalness: 1, roughness: .8, envMapIntensity: 1.25 }, { orm: true, lamps: true, lampDiffuse: false }, .30);
+  M.gem = mk('gem', Y, { color: new THREE.Color().setRGB(.35, .72, .92), roughness: .06, clearcoat: 1, clearcoatRoughness: .02, envMapIntensity: 1.8 }, { lamps: true, emissive: 'totalEmissiveRadiance+=vec3(.12,.34,.55)*(.55+.45*pow(1.-abs(dot(normal,normalize(vViewPosition))),2.));' });
+  M.oak = mk('oak', S, { ...t('oak', [6, 6]), roughness: .7 }, { orm: true });
+  for (const k in M) M[k].userData.sway = { skin: 0, hair: .05, dress: .30, chemise: .30, gold: .30, sash: .10 }[k] ?? 0;
+  return M;
+}
+export class LightProbe {
+  constructor(g) { this.n = g.n; this.h = g.half; this.d = g.data; this.o = new Float32Array(15); }
+  sample(x, z) { const n = this.n, f = v => Math.min(n - 1.001, Math.max(0, (v / this.h * .5 + .5) * (n - 1))), X = f(x), Z = f(z), i = X | 0, j = Z | 0, u = X - i, v = Z - j, D = this.d; for (let k = 0; k < 15; k++) this.o[k] = (D[j * n + i][k] * (1 - u) + D[j * n + i + 1][k] * u) * (1 - v) + (D[(j + 1) * n + i][k] * (1 - u) + D[(j + 1) * n + i + 1][k] * u) * v; return this.o; }
+}
+export class Princess {
+  constructor(meta, buf, tex, mats) {
+    this.g = new THREE.Group(); this.g.name = 'princess'; this.arm = new THREE.Group(); this.arm.position.set(...meta.princess.shoulder); this.g.add(this.arm); this.tip = new THREE.Vector3(...meta.princess.tip).sub(this.arm.position); this.M = makePrincessMaterials(tex, mats); this.u = P; this.probe = new LightProbe(meta.grid); this.lag = new THREE.Vector3(); this.raise = 0;
+    for (const e of meta.meshes) { if (!e.g.startsWith('princess:')) continue; const g = buildGeometry(e, buf), arm = e.g.endsWith('arm'); if (arm) g.translate(-this.arm.position.x, -this.arm.position.y, -this.arm.position.z); const m = arm ? this.armMat(e.m) : this.M[e.m]; if (!m) { console.warn('princess material', e.m); continue; } const o = new THREE.Mesh(g, m); o.name = 'pr:' + e.m; o.castShadow = !['eye', 'lash'].includes(e.m); o.receiveShadow = e.m !== 'eye'; o.frustumCulled = false; if (o.castShadow && m.userData.sway) o.customDepthMaterial = this.depthMat(m.userData.sway); (arm ? this.arm : this.g).add(o); }
+  }
+  armMat(n) { const s = this.M[n], c = s.clone(); c.name = s.name + '_arm'; c.onBeforeCompile = s.onBeforeCompile; const k = s.customProgramCacheKey(); c.customProgramCacheKey = () => k; return c; }
+  depthMat(k) { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); m.onBeforeCompile = s => { Object.assign(s.uniforms, P, { uTime: U.uTime }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aW; uniform float uTime; uniform vec3 uLag; uniform vec2 uHead; uniform float uAct;').replace('#include <begin_vertex>', '#include <begin_vertex>\n' + MOVE(k)); }; m.customProgramCacheKey = () => 'prd' + k; return m; }
+  /** place and light her: x, z, yaw, wand raise 0..1, head look yaw/pitch */
+  set(x, z, yaw, raise = 0, hy = 0, hp = 0, y = 0) { this.g.position.set(x, y, z); this.g.rotation.y = yaw; this.arm.rotation.set(-raise * .95, raise * .10, raise * -.18); P.uHead.value.set(hy, hp); this.g.updateMatrixWorld(true); }
+  light() {
+    const p = this.probe.sample(this.g.position.x, this.g.position.z), a = U.uLampA.value, b = U.uLampB.value, L = [a.x, a.y, a.z, a.w, b.x, b.y, b.z, b.w]; let l = 0; for (let i = 0; i < 8; i++) l += p[4 + i] * L[i]; l *= 5.5 * .45; const st = p[12] * U.uStar.value * 2.4, rm = p[13] * 1.7 * U.uRoom.value + p[14] * 3.2 * U.uGate.value * .6, c = U.uLampCol.value, s = U.uStarCol.value;
+    U.uProbe.value.setRGB(p[0] + c.r * l + s.r * st + rm, p[1] + c.g * l + s.g * st + rm * .55, p[2] + c.b * l + s.b * st + rm * .24); }
+  cloth(vx, vz, dt) { const c = Math.cos(-this.g.rotation.y), s = Math.sin(-this.g.rotation.y), lx = vx * c + vz * s, lz = -vx * s + vz * c, k = 1 - Math.exp(-dt * 4); this.lag.x += (-lx * .55 - this.lag.x) * k; this.lag.z += (-lz * .55 - this.lag.z) * k; P.uLag.value.copy(this.lag); P.uAct.value += (Math.min(1, Math.hypot(vx, vz)) - P.uAct.value) * k; }
+}

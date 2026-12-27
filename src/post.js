@@ -32,7 +32,7 @@ export class Post {
         if(d<1.&&L<420.){ float a=mix(1.,as.x,uAO); float lum=dot(col,vec3(.3,.6,.1)); a=mix(a,1.,smoothstep(.9,3.5,lum)); col*=mix(vec3(.27,.25,.46),vec3(1.),a);                    // contact shade leans blue-violet
           float y0=${(CLOUD_Y + 7).toFixed(1)}, H=5.5; float a0=exp(-clamp((uCam.y-y0)/H,-4.,30.)), a1=exp(-clamp((w.y-y0)/H,-4.,30.)); float dy=w.y-uCam.y; float hf=abs(dy)>.05?H*abs(a0-a1)/abs(dy):a0; float od=L*(.00042+.030*hf);
           vec3 fd=normalize(vec3(v.x,.03+max(v.y,0.),v.z)); vec3 fc=skyClear(fd,0.)*.92; float f=1.-exp(-od); col=mix(col,fc,f); }
-        float mu=max(0.,dot(v,uSun)); float ph=.35+1.9*pow(mu,5.); col+=${SUNCOL}*as.y*.00036*ph;
+        float mu=max(0.,dot(v,uSun)); float ph=.35+1.9*pow(mu,5.); col+=${SUNCOL}*as.y*.00020*ph;
         gl_FragColor=vec4(col,1.); }`, { tC: v(null), tA: v(null), tD: v(null), uPI: v(new THREE.Matrix4()), uCW: v(new THREE.Matrix4()), uCam: v(new THREE.Vector3()), uAO: v(1), uSun: ENV.uSun });
     this.down = mk(/* glsl */`varying vec2 vUv; uniform sampler2D t; uniform vec2 px; uniform float uFirst; vec3 s(vec2 o){ vec3 c=texture2D(t,vUv+o*px).rgb; if(uFirst>.5){ float l=max(c.r,max(c.g,c.b)); c*=max(0.,l-1.15)/max(l,1e-4); c=c/(1.+l*.16);} return c; }
       void main(){ vec3 c=s(vec2(0.))*.125+(s(vec2(-2,2))+s(vec2(2,2))+s(vec2(-2,-2))+s(vec2(2,-2)))*.03125+(s(vec2(0,2))+s(vec2(-2,0))+s(vec2(2,0))+s(vec2(0,-2)))*.0625+(s(vec2(-1,1))+s(vec2(1,1))+s(vec2(-1,-1))+s(vec2(1,-1)))*.125; gl_FragColor=vec4(c,1.); }`, { t: v(null), px: v(new THREE.Vector2()), uFirst: v(0) });
@@ -44,7 +44,7 @@ export class Post {
       vec3 toRgb(vec3 c){ vec3 l=mat3(1.,1.,1.,.3963377774,-.1055613458,-.0894841775,.2158037573,-.0638541728,-1.2914855480)*c; l=l*l*l; return mat3(4.0767416621,-1.2684380046,-.0041960863,-3.3077115913,2.6097574011,-.7034186147,.2309699292,-.3413193965,1.7076147010)*l; }
       void main(){ vec3 c=texture2D(tC,vUv).rgb+texture2D(tB,vUv).rgb*uBloom; vec2 q=vUv-.5; c*=1.-dot(q,q)*.42; c=aces(c*uExp);
         vec3 o=toLab(c); float sh=smoothstep(.55,.05,o.x), hi=smoothstep(.62,.95,o.x); o.yz+=sh*vec2(.004,-.016)+hi*vec2(.003,.012); float C=length(o.yz); o.yz*=1.+.10*smoothstep(.0,.08,C)*(1.-smoothstep(.16,.26,C)); o.x=o.x+.022*sin((o.x-.5)*3.14159*1.6)*1.; o.x=max(o.x,.035+.03*sh*0.);
-        c=clamp(toRgb(o),0.,1.); c=mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c)); c+=(h31(vec3(gl_FragCoord.xy,uT))-.5)/255.; gl_FragColor=vec4(c,1.); }`, { tC: v(null), tB: v(null), uBloom: v(.55), uExp: v(.62), uT: v(0), uRes: v(new THREE.Vector2()) });
+        c=clamp(toRgb(o),0.,1.); c=mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c)); c+=(h31(vec3(gl_FragCoord.xy,uT))-.5)/255.; gl_FragColor=vec4(c,1.); }`, { tC: v(null), tB: v(null), uBloom: v(.20), uExp: v(.46), uT: v(0), uRes: v(new THREE.Vector2()) });
   }
   size(w, h) {
     for (const k of ['rt', 'c', 'a', 'a2', 's']) if (this[k]) { this[k].depthTexture?.dispose(); this[k].dispose(); } (this.mips || []).forEach(m => m.dispose());
@@ -56,7 +56,7 @@ export class Post {
   }
   pass(m, t, clear = true) { this.quad.material = m; this.r.setRenderTarget(t); const a = this.r.autoClear; this.r.autoClear = clear; this.r.render(this.sc, this.cam); this.r.autoClear = a; }
   render(scene, cam, sun, time, out = null) {
-    const r = this.r, u = (m, o) => { for (const k in o) { const x = m.uniforms[k]; if (x.value && x.value.copy && o[k].copy) x.value.copy(o[k]); else x.value = o[k]; } };
+    const r = this.r, u = (m, o) => { for (const k in o) { const x = m.uniforms[k]; if (x.value?.copy && !x.value.isTexture) x.value.copy(o[k]); else x.value = o[k]; } };
     r.setRenderTarget(this.rt); r.clear(); r.render(scene, cam); const D = this.rt.depthTexture, PI = cam.projectionMatrixInverse, CW = cam.matrixWorld, px = new THREE.Vector2(1 / this.w, 1 / this.h), hp = new THREE.Vector2(1 / this.a.width, 1 / this.a.height);
     u(this.ao, { tD: D, uPI: PI, uP: cam.projectionMatrix, uPx: hp }); this.pass(this.ao, this.a);
     if (sun?.shadow?.map) { u(this.shaft, { tD: D, uPI: PI, uCW: CW, uShM: sun.shadow.matrix, tSh: sun.shadow.map.texture, uCam: cam.position }); this.pass(this.shaft, this.s); }

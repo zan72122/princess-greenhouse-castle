@@ -8,11 +8,11 @@ def quant(x, bake=None, hiN=False):
     else: m=np.zeros((n,4),np.int8); m[:,:3]=np.round(N*127)
     A['nrm']=m
     U=x['U']; ul=U.min(0); us=float(max((U.max(0)-ul).max(),1e-6)); A['uv']=np.round((U-ul)/us*65535).astype(np.uint16)
-    t=np.zeros((n,4),np.uint8); t[:,:3]=np.round(np.clip(x['T'],0,1)*255); t[:,3]=255; A['col']=t
+    t=np.zeros((n,4),np.uint8); t[:,:3]=np.round(np.clip(x['T'],0,1)*255); t[:,3]=np.round(np.clip(x['ao'],0,1)*255) if 'ao' in x else 255; A['col']=t
     if bake is not None:
         for k in bake: A[k]=bake[k]
     return A, dict(o=lo.tolist(),s=s,uo=ul.tolist(),us=us)
-def write(groups, path, hi=('glass','gold','copper','skin','lampglass','wglass','hair','eye','dress')):
+def write(groups, path, hi=('glass','gold','copper','skin','lampglass','wglass','hair','eye','dress','sash','lash','gem')):
     blob=bytearray(); man=[]
     for g,name,x,bake in groups:
         A,info=quant(x,bake,name in hi); e=dict(g=g,m=name,nv=len(x['P']),**info,a={})
@@ -27,6 +27,8 @@ if __name__=='__main__':
     G=[('static',m,x,bk.get(('static',m))) for m,x in raw['static'].items()]+[('far',m,x,None) for m,x in raw['far'].items()]
     for k,v in raw['protos'].items(): G+=[('proto:'+k,m,x,None) for m,x in v.items()]
     for k,v in raw['doors'].items(): G+=[('door:'+k,m,x,None) for m,x in v.items()]
+    if os.path.exists(f'{W}/princess.pkl'):
+        pr=pickle.load(open(f'{W}/princess.pkl','rb')); G+=[('princess:body',m,x,None) for m,x in pr['body'].items()]+[('princess:arm',m,x,None) for m,x in pr['arm'].items()]; meta['princess']=dict(tip=pr['tip'],shoulder=pr['shoulder'])
     os.makedirs(OUT,exist_ok=True); man=write(G,f'{OUT}/world'); meta['meshes']=man
     if ('probe','flowers') in bk: meta['flowerLight']=bk[('probe','flowers')].tolist(); meta['instLight']=bk[('probe','inst')].tolist()
     json.dump(meta,open(f'{OUT}/world.json','w'),separators=(',',':')); print('bytes',os.path.getsize(f'{OUT}/world.bin')//1024,'KB')

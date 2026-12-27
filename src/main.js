@@ -22,7 +22,7 @@ addEventListener('resize', () => CAP || resize());
 
 (async () => {
   resize(); W = await loadWorld(renderer, 'assets/', q, p => ui.progress(p)); game = new Game(W, cam, ctl, canvas, ui, CAP); await game.init('assets/', q); resize();
-  window.__app = api; renderer.shadowMap.needsUpdate = true;
+  window.__app = api;
   if (CAP) { window.ready = true; return; }
   ui.ready(() => game.begin()); game.view('hero', 0); loop();
 })().catch(e => { console.error(e); ui.fail(e); });
@@ -30,13 +30,13 @@ addEventListener('resize', () => CAP || resize());
 let last = performance.now(), acc = 0, frames = 0, still = 0;
 function loop() {
   requestAnimationFrame(loop); const now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now; if (document.hidden) return;
-  U.uTime.value += dt; game.update(dt); ctl.update(); if (game.dirtyShadow) { renderer.shadowMap.needsUpdate = true; game.dirtyShadow = false; }
+  U.uTime.value += dt; game.update(dt); ctl.update(); 
   renderer.info.reset(); post.render(W.scene, cam, W.sun, U.uTime.value);
   acc += dt; frames++; if (acc > 2.5) { const fps = frames / acc; acc = 0; frames = 0; if (fps < 32 && scale > .55) { scale = Math.max(.55, scale * .85); resize(); still = 0; } else if (fps > 57 && scale < 1 && ++still > 4) { scale = Math.min(1, scale * 1.12); resize(); still = 0; } window.__fps = fps; }
 }
 /** deterministic capture: identical state, clock and lens for every shot */
 const api = {
   THREE, get W() { return W; }, get game() { return game; }, cam, renderer, post, U, VIEWS,
-  shot(name, over = {}) { const v = { ...VIEWS[name], ...over }; U.uTime.value = v.t ?? 12; game.pose(v); cam.position.set(...v.pos); cam.fov = v.fov; cam.near = v.near ?? .1; cam.updateProjectionMatrix(); cam.lookAt(...v.at); cam.updateMatrixWorld(); renderer.shadowMap.needsUpdate = true; renderer.info.reset(); post.render(W.scene, cam, W.sun, U.uTime.value); const i = renderer.info; return { calls: i.render.calls, tris: i.render.triangles }; },
+  shot(name, over = {}) { const v = { ...VIEWS[name], ...over }; U.uTime.value = v.t ?? 12; game.pose(v); cam.position.set(...v.pos); cam.fov = v.fov; cam.near = v.near ?? .1; cam.updateProjectionMatrix(); cam.lookAt(...v.at); cam.updateMatrixWorld(); W.dirty.world = W.dirty.near = true; renderer.info.reset(); post.render(W.scene, cam, W.sun, U.uTime.value); const i = renderer.info; return { calls: i.render.calls, tris: i.render.triangles }; },
   async depth(name, range) { this.shot(name); const { blob, range: rg } = await renderDepthPNG(renderer, W.scene, cam, { width: post.w, height: post.h, range, skip: o => o.userData.noDepth === true }); const b = new Uint8Array(await blob.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return { png: btoa(s), range: rg }; },
 };
