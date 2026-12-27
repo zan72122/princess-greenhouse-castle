@@ -113,7 +113,12 @@ for(int i=0;i<8;i++){ float I=lampI(i); if(I<.004) continue; vec3 Lv=uLampPos[i]
 }` : ''}
 ${o.light || ''}
 `);
-    if (o.sharpGlass) f = f.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n { float cv=clamp(material.transmissionAlpha*1.08-.08,0.,1.), rf=max(0.,dot(reflectedLight.directSpecular+reflectedLight.indirectSpecular,vec3(.3,.6,.1))-.05); gl_FragColor.a=1.-(1.-cv)/(1.+rf*1.7); }');
+    if (o.sharpGlass) f = f.replace('#include <opaque_fragment>', /* glsl */`#include <opaque_fragment>
+#ifdef USE_TRANSMISSION
+ { float cv=clamp(material.transmissionAlpha*1.08-.08,0.,1.), rf=max(0.,dot(reflectedLight.directSpecular+reflectedLight.indirectSpecular,vec3(.3,.6,.1))-.05); gl_FragColor.a=1.-(1.-cv)/(1.+rf*1.7); }
+#else
+ { vec3 sp=reflectedLight.directSpecular+reflectedLight.indirectSpecular; float f=dot(EnvironmentBRDF(normal,normalize(vViewPosition),material.specularColor,material.specularF90,material.roughness),vec3(.333)); gl_FragColor=vec4(sp,clamp(f+gEdge*.13,0.,1.)); }            // light devices: the pane is laid over the picture instead of drawing the whole castle twice
+#endif`);
     if (b) f = f.replace('#include <aomap_fragment>', '');
     if (o.end) f = f.replace('#include <opaque_fragment>', o.end + '\n#include <opaque_fragment>');
     f = f.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n gl_FragColor.rgb=clamp(gl_FragColor.rgb,vec3(0.),vec3(uCap));');          // hot single pixels would grow into beads when glass magnifies them
@@ -168,7 +173,7 @@ export function makeMaterials(tex, quality) {
     emissive: 'totalEmissiveRadiance+=vStCol*vStCol*roomW(vWP)*2.3*(1.-.35*r)*(.70+.6*n3(vWP*2.));',
   });
   M.leaf = std('leaf', 'leaf', 1, { side: THREE.DoubleSide, roughness: 1.0 }, { lamps: false, color: 'diffuseColor.rgb*=vec3(.62,.80,.52)*mix(1.,.42,smoothstep(.5,3.2,dot(vBk.rgb,vec3(.33))));', ...LEAF_LIGHT });
-  M.glass = glass(tex, true);
+  M.glass = glass(tex, quality);
   M.lampglass = patch(new THREE.MeshPhysicalMaterial({ name: 'lampglass', color: 0xfff1da, roughness: .12, transparent: true, opacity: .16, envMapIntensity: 1.4, depthWrite: false, side: THREE.DoubleSide }), { baked: true, key: 'lampglass', color: 'diffuseColor.rgb*=.02;',
     emissive: '{ float g=0.; for(int i=0;i<8;i++){ float d=distance(uLampPos[i],vWP); if(d<.45) g+=lampI(i); } vec3 fl=vec3(0.); for(int i=0;i<8;i++){ float d=distance(uLampPos[i],vWP); if(d<.45){ vec3 V=normalize(vWP-cameraPosition), c=uLampPos[i]-cameraPosition; float m=length(c-V*dot(c,V)); fl+=mix(vec3(.95,.34,.07),vec3(1.,.62,.24),exp(-m*m/.010))*(.10+1.1*exp(-m*m/.0045))*lampI(i); } } totalEmissiveRadiance+=fl; diffuseColor.a=mix(diffuseColor.a,.40,clamp(g,0.,1.)); }' });
   // instanced foliage outside
@@ -193,8 +198,9 @@ vec4 tp2(sampler2D t){ vec3 w=tpW(), q=vWP/${(s * .31).toFixed(2)}; return textu
 });
 
 /** Hand-made sheet glass: refracts through the scene buffer, thin film of condensation along the putty lines. */
-export function glass(tex) {
+export function glass(tex, q) {
   const m = new THREE.MeshPhysicalMaterial({ name: 'glass', color: 0xffffff, roughness: .045, metalness: 0, transmission: 1, ior: 1.5, thickness: .018, attenuationColor: new THREE.Color(.84, .95, .93), attenuationDistance: 1.4, specularIntensity: 1, envMapIntensity: 1.05, depthWrite: false, normalMap: tex.glass_n, normalScale: new THREE.Vector2(.55, .55) });
+  if (q.level < 2) Object.assign(m, { transmission: 0, transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
   return patch(m, { key: 'glass', lamps: true, sharpGlass: true, uniforms: { uGl: { value: tex.glass_c } }, vertPars: 'varying vec2 vUvW;', vert: 'vUvW=uv;', fragPars: 'varying vec2 vUvW; uniform sampler2D uGl; float gEdge=0.;', noTint: false,
     color: `vec2 e=min(vUvW,1.-vUvW); vec3 gl=texture2D(uGl,vUvW*.5+vTint.w*vec2(7.,3.)).rgb; float ed=smoothstep(.13,.0,min(e.x,e.y)); gEdge=clamp(ed*(.30+gl.b*.7)+smoothstep(.26,.0,vUvW.y)*gl.g*.45,0.,1.)*mix(1.,.10,smoothstep(9.,30.,length(vViewPosition))); diffuseColor.rgb*=mix(vec3(1.),vec3(.80,.86,.80),gEdge*.6);`,
     rough: 'roughnessFactor=clamp(roughnessFactor+gEdge*.34,.03,1.);', light: '{ float far=smoothstep(16.,50.,length(vViewPosition)); vec3 cap=mix(vec3(.22,.15,.10),vec3(1.6,1.2,.8),far), g=reflectedLight.directSpecular*mix(.0003,.16,far); reflectedLight.directSpecular=cap*(1.-exp(-g/cap)); }',
