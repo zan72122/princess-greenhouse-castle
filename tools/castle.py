@@ -449,9 +449,9 @@ def build(b):
     piers=terrace(b,gaps); hall(b); gz=ward(b)
     # side wing on the right with its own slated roof
     w0=flat_map((13.2,0,2.0),(1,0,0)); 
-    z0,z1=-1.6,6.0; x0,x1=8.6,15.6; ye,yr=-12.2,-8.6
+    z0,z1=-1.6,6.0; x0,x1=7.0,15.6; ye,yr=-12.2,-8.6
     for sg,zz in ((1,z1),(-1,z0)):
-        W=flat_map(((x0+x1)/2,0,zz),(sg,0,0)); hs=[window(b,W,u*sg,-16.2,.8,1.9,'round',lit=.9) for u in (-1.0,1.4)]; wall(b,'ashlar',W,-(x1-x0)/2,(x1-x0)/2,G0,ye,hs)
+        W=flat_map(((x0+x1)/2,0,zz),(sg,0,0)); hs=[window(b,W,u*sg,-16.2,.8,1.9,'round',lit=.9) for u in (-.2,2.2)]; wall(b,'ashlar',W,-(x1-x0)/2,(x1-x0)/2,G0,ye,hs)
     W=flat_map((x1,0,(z0+z1)/2),(0,0,-1)); L=(z1-z0)/2; gab=[(-L,G0),(L,G0),(L,-15),(L,ye),(L/2,(ye+yr)/2),(0,yr),(-L/2,(ye+yr)/2),(-L,ye),(-L,-15)]
     hs=[window(b,W,u,-16.2,.8,1.9,'round',lit=.9) for u in (-2.0,2.0)]+[window(b,W,0,-12.4,.8,1.7,'round',lit=1.1)]; wall(b,'ashlar',W,-L,L,G0,yr,hs,outer=gab)
     gable_roof(b,-z1,-z0,x0,x1+.3,ye,yr,axis='x',seed=9)

@@ -89,7 +89,7 @@ def build(b, meta):
     def okay(x,z,g):
         if abs(x)<2.6 and z>8: return False
         if abs(x)<6.8+g*.4 and 6<z<20.5: return False
-        if x>8 and x<16.8 and -3<z<7.4: return False
+        if x>6.6 and x<16.8 and -3<z<7.4: return False
         if math.hypot(x,z)<10.6+g*.5: return False
         for (a,dd) in ((-105,11.4),(100,11.3),(174,11.25)): 
             if math.hypot(x-math.sin(math.radians(a))*dd,z-math.cos(math.radians(a))*dd)<2.7+g*.4: return False

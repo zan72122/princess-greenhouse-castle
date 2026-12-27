@@ -128,7 +128,7 @@ export function makeMaterials(tex, quality) {
   const M = {};
   M.ashlar = std('ashlar', 'ashlar', 4, { normalScale: new THREE.Vector2(1.1, 1.1) }, { color: GRIME });
   M.trim = std('trim', 'trim', 1.6, {}, { color: GRIME });
-  M.slate = std('slate', 'slate', 1.0, { roughness: .92 }, { color: 'diffuseColor.rgb*=.80+.45*fbm3(vWP*.5); { float m=smoothstep(.60,.80,fbm3(vWP*1.3+9.)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.25,.12),m*.35);} ' });
+  M.slate = std('slate', 'slate', 1.0, { roughness: .92 }, { color: 'diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),diffuseColor.rgb,.70)*vec3(1.05,1.,.97); diffuseColor.rgb*=.80+.45*fbm3(vWP*.5); { float m=smoothstep(.60,.80,fbm3(vWP*1.3+9.)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.25,.12),m*.35);} ' });
   M.oak = std('oak', 'oak', .8, {}, { color: 'diffuseColor.rgb*=.62;' });
   M.iron_gh = std('iron_gh', 'iron', 1.0, { metalness: 1, envMapIntensity: 1.0 }, { lamps: true, color: 'diffuseColor.rgb*=mix(.74,.54,smoothstep(.7,.2,gAO));', rough: 'roughnessFactor=min(1.,roughnessFactor*1.15+.06);' });
   M.iron_lamp = std('iron_lamp', 'iron', .5, { metalness: 1 }, { lamps: true, color: 'diffuseColor.rgb*=.55;' });
