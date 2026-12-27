@@ -1,0 +1,32 @@
+"""raw.pkl (+ baked light) -> quantised binary. Layout described in world.json; meshopt packing happens in pack.mjs"""
+import sys, json, pickle, numpy as np, os
+def quant(x, bake=None, hiN=False):
+    P=x['P']; lo=P.min(0); hi=P.max(0); s=float(max((hi-lo).max(),1e-6)); n=len(P)
+    A={}; q=np.zeros((n,4),np.uint16); q[:,:3]=np.round((P-lo)/s*65535); q[:,3]=np.round(np.clip(x['W'],0,1)*65535); A['pos']=q
+    N=x['N']/(np.linalg.norm(x['N'],axis=1,keepdims=True)+1e-12)
+    if hiN: m=np.zeros((n,4),np.int16); m[:,:3]=np.round(N*32767)
+    else: m=np.zeros((n,4),np.int8); m[:,:3]=np.round(N*127)
+    A['nrm']=m
+    U=x['U']; ul=U.min(0); us=float(max((U.max(0)-ul).max(),1e-6)); A['uv']=np.round((U-ul)/us*65535).astype(np.uint16)
+    t=np.zeros((n,4),np.uint8); t[:,:3]=np.round(np.clip(x['T'],0,1)*255); t[:,3]=255; A['col']=t
+    if bake is not None:
+        for k in bake: A[k]=bake[k]
+    return A, dict(o=lo.tolist(),s=s,uo=ul.tolist(),us=us)
+def write(groups, path, hi=('glass','gold','copper','skin','lampglass','wglass','hair','eye','dress')):
+    blob=bytearray(); man=[]
+    for g,name,x,bake in groups:
+        A,info=quant(x,bake,name in hi); e=dict(g=g,m=name,nv=len(x['P']),**info,a={})
+        F=x['F'].astype(np.uint32)
+        for k,arr in list(A.items())+[('idx',F.reshape(-1))]:
+            while len(blob)%8: blob.append(0)
+            raw=arr.tobytes(); e['a'][k]=dict(off=len(blob),len=len(raw),t=str(arr.dtype),n=1 if arr.ndim==1 else arr.shape[1]); blob+=raw
+        man.append(e)
+    open(path+'.bin','wb').write(blob); return man
+if __name__=='__main__':
+    W,OUT=sys.argv[1:3]; raw=pickle.load(open(f'{W}/raw.pkl','rb')); meta=json.load(open(f'{W}/meta.json')); bk=pickle.load(open(f'{W}/bake.pkl','rb')) if os.path.exists(f'{W}/bake.pkl') else {}
+    G=[('static',m,x,bk.get(('static',m))) for m,x in raw['static'].items()]+[('far',m,x,None) for m,x in raw['far'].items()]
+    for k,v in raw['protos'].items(): G+=[('proto:'+k,m,x,None) for m,x in v.items()]
+    for k,v in raw['doors'].items(): G+=[('door:'+k,m,x,None) for m,x in v.items()]
+    os.makedirs(OUT,exist_ok=True); man=write(G,f'{OUT}/world'); meta['meshes']=man
+    if ('probe','flowers') in bk: meta['flowerLight']=bk[('probe','flowers')].tolist(); meta['instLight']=bk[('probe','inst')].tolist()
+    json.dump(meta,open(f'{OUT}/world.json','w'),separators=(',',':')); print('bytes',os.path.getsize(f'{OUT}/world.bin')//1024,'KB')

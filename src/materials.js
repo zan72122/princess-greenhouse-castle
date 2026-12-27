@@ -1,0 +1,173 @@
+import * as THREE from 'three';
+import { COMMON } from './glsl.js';
+
+export const U = {                                  // shared by every surface
+  uTime: { value: 0 }, uLampA: { value: new THREE.Vector4() }, uLampB: { value: new THREE.Vector4() },
+  uStar: { value: 0 }, uRoom: { value: 1 }, uGate: { value: 1 },
+  uLampPos: { value: Array.from({ length: 8 }, () => new THREE.Vector3()) },
+  uLampCol: { value: new THREE.Color(1.0, .56, .22) }, uStarCol: { value: new THREE.Color(.50, .82, 1.0) },
+  uProbe: { value: new THREE.Color(.4, .35, .45) }, uProbeStar: { value: 0 },
+};
+const BAKE_SCALE = { stat: 2.4, lamp: 2.6, star: 2.2, room: 1.6, gate: 2.6 };
+const LAMP_GAIN = 5.5, STAR_GAIN = 2.4, GATE_GAIN = 3.2;
+
+const VERT_PARS = b => /* glsl */`
+attribute vec4 aTint; attribute float aW; varying vec4 vTint; varying vec3 vWP; varying vec3 vWN;
+uniform float uTime;
+${b ? `attribute vec4 bk0,bk1,bk2,bk3; varying vec4 vBk; varying float vSunV;
+uniform vec4 uLampA,uLampB; uniform float uStar,uRoom,uGate; uniform vec3 uLampCol,uStarCol;` : ''}
+`;
+const VERT_MAIN = b => /* glsl */`
+vTint=vec4(aTint.rgb,aW);
+#ifdef USE_INSTANCING
+ vWP=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz; vWN=normalize(mat3(modelMatrix)*mat3(instanceMatrix)*objectNormal);
+#else
+ vWP=(modelMatrix*vec4(transformed,1.)).xyz; vWN=normalize(mat3(modelMatrix)*objectNormal);
+#endif
+${b ? `{ vec4 l1=bk1*bk1*${BAKE_SCALE.lamp.toFixed(2)}, l2=bk2*bk2*${BAKE_SCALE.lamp.toFixed(2)};
+ float lamp=(dot(l1,uLampA)+dot(l2,uLampB))*${LAMP_GAIN.toFixed(2)};
+ vBk=vec4(bk0.rgb*bk0.rgb*${BAKE_SCALE.stat.toFixed(2)}+uLampCol*lamp+uStarCol*(bk3.x*bk3.x*${BAKE_SCALE.star.toFixed(2)}*uStar*${STAR_GAIN.toFixed(2)})
+  +vec3(1.,.55,.24)*(bk3.y*bk3.y*${BAKE_SCALE.room.toFixed(2)}*uRoom*1.7+bk3.z*bk3.z*${BAKE_SCALE.gate.toFixed(2)}*uGate*${GATE_GAIN.toFixed(2)}),bk0.a); vSunV=bk3.w; }` : ''}
+`;
+const FRAG_PARS = b => /* glsl */`
+varying vec4 vTint; varying vec3 vWP; varying vec3 vWN; uniform float uTime; uniform vec3 uLampPos[8]; uniform vec4 uLampA,uLampB; uniform vec3 uLampCol,uStarCol; uniform vec3 uProbe; uniform float uStar;
+${b ? 'varying vec4 vBk; varying float vSunV;' : ''}
+${COMMON}
+float gAO=1.; float gCav=1.;
+float lampI(int i){ return i<4?uLampA[i]:uLampB[i-4]; }
+`;
+
+/**
+ * Injects tint, grime, baked multi-light irradiance and lamp highlights into a Standard/Physical material.
+ * o.baked  : geometry carries bk0..3     o.dynamic : lit by probe + analytic lamps
+ * o.color / o.rough / o.normal / o.emissive : extra GLSL run at the matching stage
+ */
+export function patch(mat, o = {}) {
+  const b = !!o.baked;
+  mat.onBeforeCompile = s => {
+    for (const k in U) s.uniforms[k] = U[k];
+    for (const k in (o.uniforms || {})) s.uniforms[k] = o.uniforms[k];
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT_PARS(b) + (o.vertPars || ''))
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (o.vert || ''))
+      .replace('#include <project_vertex>', '#include <project_vertex>\n' + VERT_MAIN(b));
+    if (o.vertNormal) s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + o.vertNormal);
+    let f = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FRAG_PARS(b) + (o.fragPars || ''));
+    f = f.replace('#include <map_fragment>', (o.mapOverride || '#include <map_fragment>') + '\n' + (o.noTint ? '' : 'diffuseColor.rgb*=vTint.rgb;') + (b ? '\ngAO=vBk.a;' : '') + '\n' + (o.color || ''));
+    f = f.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (o.orm ? 'gCav=texelRoughness.r;' : '') + (o.rough || ''));
+    if (o.normal) f = f.replace('#include <normal_fragment_maps>', (o.normalOverride ? '' : '#include <normal_fragment_maps>\n') + o.normal);
+    f = f.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (o.emissive || ''));
+    const amb = b ? 'iblIrradiance+=vBk.rgb*PI*gCav;'
+      : o.dynamic ? `{ vec3 e=getIBLIrradiance(geometryNormal); float lum=max(.05,dot(e,vec3(.33))); iblIrradiance+=(e/lum*.35+.65)*uProbe*PI*gCav*gAO*(.75+.25*inverseTransformDirection(geometryNormal,viewMatrix).y); }`
+      : 'iblIrradiance+=getIBLIrradiance(geometryNormal)*gCav*gAO;';
+    const lampDiffuse = o.dynamic || o.lampDiffuse;
+    f = f.replace('#include <lights_fragment_maps>', /* glsl */`
+#if defined(RE_IndirectDiffuse) && defined(USE_ENVMAP)
+  ${amb}
+#endif
+#if defined(USE_ENVMAP) && defined(RE_IndirectSpecular)
+  #ifdef USE_ANISOTROPY
+  radiance+=getIBLAnisotropyRadiance(geometryViewDir,geometryNormal,material.roughness,material.anisotropyB,material.anisotropy);
+  #else
+  radiance+=getIBLRadiance(geometryViewDir,geometryNormal,material.roughness);
+  #endif
+  { float so=${b ? 'smoothstep(0.02,.75,gAO+.12*(1.-material.roughness))' : 'gAO'}; radiance*=so*mix(1.,gCav,.7); ${b ? 'radiance=mix(vBk.rgb*1.15,radiance,clamp(so+.15,0.,1.));' : ''} }
+  #ifdef USE_CLEARCOAT
+  clearcoatRadiance+=getIBLRadiance(geometryViewDir,geometryClearcoatNormal,material.clearcoatRoughness)*gAO;
+  #endif
+#endif
+${o.lamps || lampDiffuse ? `
+for(int i=0;i<8;i++){ float I=lampI(i); if(I<.004) continue; vec3 Lv=uLampPos[i]-vWP; float d2=max(dot(Lv,Lv),.02); if(d2>260.) continue;
+  vec3 lv=normalize((viewMatrix*vec4(Lv,0.)).xyz); float nl=dot(geometryNormal,lv);
+  vec3 E=uLampCol*(I*${LAMP_GAIN.toFixed(2)}*3.14159)/max(d2,.05);
+  ${lampDiffuse ? `reflectedLight.directDiffuse+=E*max(0.,nl*.8+.2)*BRDF_Lambert(material.diffuseColor)*gAO*${(o.lampK ?? .8).toFixed(2)};` : ''}
+  if(nl>0.) reflectedLight.directSpecular+=E*nl*BRDF_GGX(lv,geometryViewDir,geometryNormal,material)*${b ? 'smoothstep(.0,.35,gAO)' : 'gAO'};
+}` : ''}
+${o.light || ''}
+`);
+    if (b) f = f.replace('#include <aomap_fragment>', '');
+    if (o.end) f = f.replace('#include <opaque_fragment>', o.end + '\n#include <opaque_fragment>');
+    s.fragmentShader = f; mat.userData.shader = s;
+  };
+  mat.customProgramCacheKey = () => (o.key || mat.name) + (b ? 'B' : 'D');
+  return mat;
+}
+
+const GRIME = /* glsl */`
+{ float big=fbm3(vWP*vec3(.35,.22,.35)), str=n3(vec3(vWP.x*5.,vWP.y*.35,vWP.z*5.))*.6+n3(vec3(vWP.x*11.,vWP.y*.5,vWP.z*11.))*.4;
+  float wall=1.-abs(vWN.y); float occ=smoothstep(.78,.12,gAO);
+  float streak=smoothstep(.52,.86,str)*wall*smoothstep(.30,.62,big+occ*.35);
+  diffuseColor.rgb*=.86+.30*big;
+  diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.55,.53,.52),streak*.55);
+  diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.60,.62,.50),occ*.45);
+  float damp=smoothstep(-15.5,-18.2,vWP.y)*smoothstep(.35,.7,big+.2); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.50,.60,.38),damp*.55*wall);
+}`;
+
+export function makeMaterials(tex, quality) {
+  const T = (n, rep) => { const o = {}; for (const [k, s] of [['map', 'c'], ['normalMap', 'n'], ['roughnessMap', 'r']]) { const t = tex[n + '_' + s].clone(); t.repeat.set(1 / rep, 1 / rep); t.needsUpdate = true; o[k] = t; } return o; };
+  const std = (name, t, rep, p = {}, o = {}) => { const m = new THREE.MeshStandardMaterial({ name, ...(t ? T(t, rep) : {}), roughness: 1, metalness: 0, ...p }); return patch(m, { baked: true, orm: !!t, key: name, ...o }); };
+  const M = {};
+  M.ashlar = std('ashlar', 'ashlar', 4, { normalScale: new THREE.Vector2(1.1, 1.1) }, { color: GRIME });
+  M.trim = std('trim', 'trim', 1.6, {}, { color: GRIME });
+  M.slate = std('slate', 'slate', 1.0, { roughness: .92 }, { color: 'diffuseColor.rgb*=.80+.45*fbm3(vWP*.5); { float m=smoothstep(.60,.80,fbm3(vWP*1.3+9.)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.25,.12),m*.35);} ' });
+  M.oak = std('oak', 'oak', .8, {}, { color: 'diffuseColor.rgb*=.62;' });
+  M.iron_gh = std('iron_gh', 'iron', 1.0, { metalness: 1, envMapIntensity: 1.0 }, { lamps: true, color: 'diffuseColor.rgb*=mix(1.,.72,smoothstep(.7,.2,gAO));' });
+  M.iron_lamp = std('iron_lamp', 'iron', .5, { metalness: 1 }, { lamps: true, color: 'diffuseColor.rgb*=.55;' });
+  M.iron_dark = std('iron_dark', 'iron', .5, { metalness: 1 }, { color: 'diffuseColor.rgb*=vec3(.16,.15,.16);' });
+  M.gold = std('gold', 'gold', .6, { metalness: 1, envMapIntensity: 1.15 }, { lamps: true, color: 'diffuseColor.rgb*=mix(vec3(1.),vec3(.50,.38,.30),smoothstep(.75,.15,gAO));' });
+  M.copper = std('copper', 'copper', 1.6, { metalness: 1 });
+  M.paving = std('paving', 'paving', 4, {}, { lamps: true, color: 'diffuseColor.rgb*=.84+.32*fbm3(vWP*.45); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.62,.62,.50),smoothstep(.75,.2,gAO)*.6);' });
+  M.floor_gh = std('floor_gh', 'floor', 1, { metalness: 1, envMapIntensity: 1.0 }, { lamps: true, color: 'diffuseColor.rgb*=.90+.2*fbm3(vWP*.8);' });
+  M.soil = std('soil', 'soil', 1.0);
+  M.bark = std('bark', 'bark', .5);
+  M.terracotta = std('terracotta', 'terracotta', .5);
+  M.rock = std('rock', 'rock', 8, {}, { key: 'rock', ...TRIPLANAR(8) , color: 'diffuseColor.rgb*=.80+.42*fbm3(vWP*.16); { float up=smoothstep(.45,.85,vWN.y+.25*(n3(vWP*1.7)-.5)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.115,.150,.055)*(.7+.7*n3(vWP*3.)),up*.8);} ' });
+  M.ground = std('ground', 'ground', 3, {}, { color: 'diffuseColor.rgb*=.75+.5*fbm3(vWP*.4);' });
+  M.wax = std('wax', null, 1, { roughness: .5 });
+  M.curtain = std('curtain', 'fabric', .25, { side: THREE.DoubleSide, roughness: .9 }, { color: 'diffuseColor.rgb*=vec3(.62,.13,.12);', emissive: 'totalEmissiveRadiance+=diffuseColor.rgb*vTint.w*uRoomF*1.1;', uniforms: { uRoomF: U.uRoom }, fragPars: 'uniform float uRoomF;' });
+  M.room = std('room', null, 1, { color: 0xb98a5a, roughness: .9 }, { fragPars: 'uniform float uRoomF;', uniforms: { uRoomF: U.uRoom }, emissive: 'totalEmissiveRadiance+=vec3(1.,.52,.20)*vTint.w*uRoomF*(1.5+.7*n3(vWP*1.4));' });
+  // leaded castle glazing: diamond quarries held in lead cames
+  M.wglass = patch(new THREE.MeshPhysicalMaterial({ name: 'wglass', color: 0x9fb4bd, roughness: .10, metalness: 0, transparent: true, opacity: .34, depthWrite: true, envMapIntensity: 1.5 }), {
+    baked: true, key: 'wglass', color: `vec2 q=vec2(vUvW.x+vUvW.y*.62,vUvW.x-vUvW.y*.62)/.15; vec2 cell=floor(q), fq=abs(fract(q)-.5); float came=smoothstep(.435,.47,max(fq.x,fq.y)); float cid=h31(vec3(cell,3.)); diffuseColor.rgb*=.75+.5*cid; diffuseColor=mix(diffuseColor,vec4(.045,.047,.055,1.),came);`,
+    rough: 'roughnessFactor=mix(roughnessFactor+.10*cid,.55,came);', normal: 'normal=normalize(normal+.055*vec3(cid-.5,h31(vec3(cell,7.))-.5,0.)*(1.-came));', vertPars: 'varying vec2 vUvW;', vert: 'vUvW=uv;', fragPars: 'varying vec2 vUvW;',
+  });
+  M.stained = patch(new THREE.MeshPhysicalMaterial({ name: 'stained', color: 0xffffff, roughness: .18, transparent: true, opacity: .82, envMapIntensity: 1.2 }), {
+    baked: true, key: 'stained', vertPars: 'varying vec2 vUvW;', vert: 'vUvW=uv;', fragPars: 'varying vec2 vUvW; uniform float uRoomF;', uniforms: { uRoomF: U.uRoom },
+    color: `vec2 p=(vUvW-.5)*2.; float r=length(p), a=atan(p.y,p.x)/6.2831853; float ring=r<.20?0.:r<.44?1.:r<.70?2.:3.; float n=ring<.5?5.:ring<1.5?20.:ring<2.5?20.:40.; float k=floor(a*n), fa=abs(fract(a*n)-.5); float idc=h31(vec3(k,ring,2.)); vec3 pal=mod(k+ring,4.)<1.?vec3(.95,.55,.16):mod(k+ring,4.)<2.?vec3(.62,.10,.22):mod(k+ring,4.)<3.?vec3(.12,.24,.62):vec3(.10,.46,.44); if(ring<.5) pal=vec3(1.,.72,.26); float edge=max(smoothstep(.5-.018*n/6.28/max(r,.12)*.55,.5,fa),max(smoothstep(.012,.006,abs(r-.20)),max(smoothstep(.012,.006,abs(r-.44)),smoothstep(.012,.006,abs(r-.70))))); diffuseColor=vec4(pal*(.55+.6*idc)*(1.-edge),.9);`,
+    emissive: 'totalEmissiveRadiance+=diffuseColor.rgb*uRoomF*1.9*(1.-.55*r)*(.75+.5*n3(vWP*2.));',
+  });
+  M.leaf = std('leaf', 'leaf', 1, { side: THREE.DoubleSide, roughness: 1.0 }, { lamps: false, color: 'diffuseColor.rgb*=vec3(.62,.80,.52);', ...LEAF_LIGHT });
+  M.glass = glass(tex, true);
+  M.lampglass = patch(new THREE.MeshPhysicalMaterial({ name: 'lampglass', color: 0xfff1da, roughness: .12, transparent: true, opacity: .16, envMapIntensity: 1.4, depthWrite: false, side: THREE.DoubleSide }), { baked: true, key: 'lampglass',
+    emissive: '{ float g=0.; for(int i=0;i<8;i++){ float d=distance(uLampPos[i],vWP); if(d<.45) g+=lampI(i); } totalEmissiveRadiance+=vec3(1.,.55,.20)*g*2.2; diffuseColor.a=mix(diffuseColor.a,.45,clamp(g,0.,1.)); }' });
+  // instanced foliage outside
+  M.foliage = patch(new THREE.MeshStandardMaterial({ name: 'foliage', ...T('leaf', 1), roughness: 1, side: THREE.DoubleSide }), { key: 'foliage', orm: true, vertPars: 'attribute vec4 iLight; varying vec4 vIL;', vert: 'vIL=iLight;', fragPars: 'varying vec4 vIL;',
+    color: 'diffuseColor.rgb*=vec3(.66,.80,.52); gAO=clamp(vIL.a*1.25,0.,1.)*(.45+.55*smoothstep(0.,.7,length(vTint.rgb)));', light: LEAF_LIGHT.light, normal: LEAF_LIGHT.normal });
+  return M;
+}
+const LEAF_LIGHT = { normal: '', light: /* glsl */`
+#if NUM_DIR_LIGHTS > 0
+{ vec3 Ls=directionalLights[0].direction; float bt=max(0.,dot(-geometryNormal,Ls)); float sh=1.;
+ #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+ sh=getShadow(directionalShadowMap[0],directionalLightShadows[0].shadowMapSize,directionalLightShadows[0].shadowIntensity,directionalLightShadows[0].shadowBias,directionalLightShadows[0].shadowRadius,vDirectionalShadowCoord[0]);
+ #endif
+ reflectedLight.directDiffuse+=directionalLights[0].color*bt*sh*material.diffuseColor*vec3(.95,1.15,.45)*.24; }
+#endif
+` };
+const TRIPLANAR = s => ({
+  fragPars: `vec3 tpW(){ vec3 w=pow(abs(normalize(vWN)),vec3(4.)); return w/(w.x+w.y+w.z); }
+vec4 tp(sampler2D t){ vec3 w=tpW(), q=vWP/${s.toFixed(1)}; return texture2D(t,q.zy)*w.x+texture2D(t,q.xz)*w.y+texture2D(t,q.xy)*w.z; }
+vec4 tp2(sampler2D t){ vec3 w=tpW(), q=vWP/${(s * .31).toFixed(2)}; return texture2D(t,q.zy+.37)*w.x+texture2D(t,q.xz+.37)*w.y+texture2D(t,q.xy+.37)*w.z; }`,
+  mapOverride: 'vec4 tA=tp(map), tB=tp2(map); diffuseColor*=vec4(tA.rgb*(.55+tB.rgb*1.35),1.);',
+  normalOverride: true,
+  normal: `{ vec3 w=tpW(), q=vWP/${s.toFixed(1)}, q2=vWP/${(s * .31).toFixed(2)}; vec3 a=texture2D(normalMap,q.zy).xyz*2.-1.+(texture2D(normalMap,q2.zy+.37).xyz*2.-1.)*.8, b=texture2D(normalMap,q.xz).xyz*2.-1.+(texture2D(normalMap,q2.xz+.37).xyz*2.-1.)*.8, c=texture2D(normalMap,q.xy).xyz*2.-1.+(texture2D(normalMap,q2.xy+.37).xyz*2.-1.)*.8;
+ vec3 g=vec3(0.,a.y,a.x)*w.x+vec3(b.x,0.,b.y)*w.y+vec3(c.x,c.y,0.)*w.z; normal=normalize(normal+(viewMatrix*vec4(g*1.15,0.)).xyz); }`,
+});
+
+/** Hand-made sheet glass: refracts through the scene buffer, thin film of condensation along the putty lines. */
+export function glass(tex) {
+  const m = new THREE.MeshPhysicalMaterial({ name: 'glass', color: 0xffffff, roughness: .045, metalness: 0, transmission: 1, ior: 1.5, thickness: .10, attenuationColor: new THREE.Color(.78, .93, .87), attenuationDistance: .9, specularIntensity: 1, envMapIntensity: 1.25, normalMap: tex.glass_n, normalScale: new THREE.Vector2(.55, .55) });
+  return patch(m, { key: 'glass', lamps: true, uniforms: { uGl: { value: tex.glass_c } }, vertPars: 'varying vec2 vUvW;', vert: 'vUvW=uv;', fragPars: 'varying vec2 vUvW; uniform sampler2D uGl; float gEdge=0.;', noTint: false,
+    color: `vec2 e=min(vUvW,1.-vUvW); vec3 gl=texture2D(uGl,vUvW*.5+vTint.w*vec2(7.,3.)).rgb; float ed=smoothstep(.16,.0,min(e.x,e.y)); gEdge=clamp(ed*(.35+gl.b*.8)+smoothstep(.30,.0,vUvW.y)*gl.g*.55+gl.r*.06,0.,1.); diffuseColor.rgb*=mix(vec3(1.),vec3(.80,.86,.80),gEdge*.6);`,
+    rough: 'roughnessFactor=clamp(roughnessFactor+gEdge*.34,.03,1.);',
+  });
+}
