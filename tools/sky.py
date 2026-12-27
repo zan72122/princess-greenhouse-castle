@@ -14,17 +14,28 @@ def vn(x,y,z):
 @nb.njit(fastmath=True)
 def fb(x,y,z,o):
     a=.5;s=0.;t=0.
-    for _ in range(o): s+=a*vn(x,y,z);t+=a;a*=.5;x,y,z=(.36*x+.48*y-.80*z)*2.03+11.3,(-.80*x+.60*y)*2.03+5.7,(.48*x+.64*y+.60*z)*2.03+3.1         # each octave turned, so no lattice shows
+    for _ in range(o): s+=a*vn(x,y,z);t+=a;a*=.5;x=x*2.03+11.3;y=y*2.03+5.7;z=z*2.03+3.1
+    return s/t
+@nb.njit(fastmath=True)
+def fd(x,y,z,o):
+    """billow detail: the first two octaves shape the heads, finer ones are turned so no lattice shows and folded so the rim curls"""
+    a=.5;s=0.;t=0.
+    for i in range(o):
+        n=vn(x,y,z)
+        if i>1: n=.5+.62*(.62-abs(2*n-1))
+        s+=a*n;t+=a;a*=.56 if i>0 else .5
+        if i<1: x=x*2.03+11.3;y=y*2.03+5.7;z=z*2.03+3.1
+        else: x,y,z=(.36*x+.48*y-.80*z)*2.03+11.3,(-.80*x+.60*y)*2.03+5.7,(.48*x+.64*y+.60*z)*2.03+3.1
     return s/t
 B0,B1=900.,3300.
 @nb.njit(fastmath=True)
 def dens(x,y,z,o):
     h=(y-B0)/(B1-B0)
     if h<0 or h>1: return 0.
-    cov=fb(x/5200.+3.1,.5,z/5200.+9.2,3); ang=math.atan2(x,z); da=ang+2.62; da=da-2*math.pi*math.floor((da+math.pi)/(2*math.pi)); dd=math.hypot(x,z); cov=(cov-.485)*3.6+.42*math.exp(-(da/.75)**2)*math.exp(-((dd-13000.)/7000.)**2)-.10                      # islands of cumulus with open sky between
+    cov=fb(x/5200.+3.1,.5,z/5200.+9.2,3); ang=math.atan2(x,z); da=ang+2.62; da=da-2*math.pi*math.floor((da+math.pi)/(2*math.pi)); dd=math.hypot(x,z); cov=(cov-.485)*3.6+.42*math.exp(-(da/.75)**2)*math.exp(-((dd-13000.)/7000.)**2)-.10-1.5*math.exp(-(dd/6200.)**2)                      # islands of cumulus with open sky between
     top=min(1.,max(0.,cov)*1.5); 
     if cov<=0 or h>top: return 0.
-    b=fb(x/950.,y/800.,z/950.,o); prof=min(1.,h*9.)*(1-(h/top)**2.2); d=cov*1.25*prof+(b-.60)*1.55*(1-.25*prof)-.10
+    b=fd(x/950.,y/800.,z/950.,o); prof=min(1.,h*9.)*(1-(h/top)**2.2); d=cov*1.25*prof+(b-.60)*1.55*(1-.25*prof)-.10
     return max(0.,d)*.016
 @nb.njit(parallel=True,fastmath=True)
 def render(W,H,S,K,seed):

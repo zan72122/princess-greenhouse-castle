@@ -13,7 +13,7 @@ export async function loadWorld(renderer, base, q, onProgress) {
   const lt = (n, srgb, f) => step(tl.loadAsync(f || `${base}tex/${n}.webp`).then(t => { t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; tex[n] = t; }));
   for (const n of TEX) { lt(n + '_c', n !== 'glass'); lt(n + '_n'); lt(n + '_r'); }
   let meta, buf, cl; step(fetch(base + 'world.json').then(r => r.json()).then(j => { meta = j; })); step(fetch(base + 'world.mz').then(r => r.arrayBuffer()).then(inflate).then(b => { buf = b; }));
-  step(tl.loadAsync(base + 'clouds.webp').then(t => { t.flipY = false; t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping; t.premultiplyAlpha = false; t.anisotropy = 4; t.colorSpace = THREE.NoColorSpace; cl = t; }));
+  step(tl.loadAsync(base + (q.level > 1 ? 'clouds.webp' : 'clouds_s.webp')).then(t => { t.flipY = false; t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping; t.premultiplyAlpha = false; t.anisotropy = 4; t.colorSpace = THREE.NoColorSpace; cl = t; }));
   await Promise.all(jobs);
   const scene = new THREE.Scene(); ENV.uSun.value.set(...meta.sun).normalize(); ENV.uClouds.value = cl; ENV.uHeight.value = cloudRelief(renderer, q.level > 1 ? 1024 : 512); U.uTime = ENV.uTime = U.uTime;
   const dome = skyDome(); scene.environment = bakeEnvironment(renderer, dome); scene.add(dome);
