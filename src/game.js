@@ -31,7 +31,7 @@ export class Game {
   async init() { for (const k in this.W.doors) this.W.doors[k].traverse(o => { o.matrixAutoUpdate = true; }); this.nav = new Nav(this.W.meta.lamps); this.apply(); this.W.princess.set(this.pos.x, this.pos.y, this.yaw); if (!this.cap) this.bind(); }
   apply() {
     U.uLampA.value.set(...this.lamp.slice(0, 4)); U.uLampB.value.set(...this.lamp.slice(4, 8)); for (let i = 0; i < 8; i++) this.W.flames.userData.set(i, this.lamp[i]); for (let i = 8; i < 12; i++) this.W.flames.userData.set(i, 1);
-    const f = this.W.flowers.u; f.uBloom.value = 1; f.uWave.value = this.bloom * 4.2; f.uGlow.value = Math.min(1, this.bloom * 1.1); U.uStar.value = this.bloom; U.uRoom.value = .85 + .35 * this.bloom;
+    const f = this.W.flowers.u; f.uBloom.value = 1; f.uWave.value = this.bloom * 5.7; f.uGlow.value = Math.min(1, this.bloom * 1.1); U.uStar.value = this.bloom; U.uRoom.value = .85 + .35 * this.bloom;
     this.W.doors.doorR.rotation.y = ease(this.door) * 1.75; this.W.doors.doorL.rotation.y = -ease(this.door) * 1.75;
   }
   /** fixed state for deterministic captures */
@@ -55,9 +55,17 @@ export class Game {
   toLamp(i) { const l = this.W.meta.lamps[i], r = Math.hypot(l.base[0], l.base[2]), k = l.kind === 'ext' ? (r - 1.05) / r : (r - .95) / r; this.want = i; this.walk(l.base[0] * k, l.base[2] * k); }
   view(m, dur = 1.9) {
     this.mode = m; this.ui.state(this.on, m, this.auto); const c = CAMS[m], to = new THREE.Vector3(), at = new THREE.Vector3();
-    if (m === 'her') { const f = this.yaw, s = Math.sin(f), k = Math.cos(f); at.set(this.pos.x, 1.12, this.pos.y); const inside = Math.hypot(this.pos.x, this.pos.y) < 6, o = inside ? [1.3, 1.45, 2.9] : c.off; to.set(at.x + o[0] * k + o[2] * s, o[1], at.z - o[0] * s + o[2] * k); } else { to.set(...c.pos); at.set(...c.at); if (innerWidth < innerHeight) to.sub(at).multiplyScalar(m === 'castle' ? 1.75 : 1.5).add(at); }
+    if (m === 'her') { at.set(this.pos.x, 1.12, this.pos.y); const [az, d] = this.portrait(); to.set(at.x + Math.sin(az) * d, 1.5, at.z + Math.cos(az) * d); this.greet = az + .32; } else { to.set(...c.pos); at.set(...c.at); if (innerWidth < innerHeight) to.sub(at).multiplyScalar(m === 'castle' ? 1.75 : 1.5).add(at); }
     this.ctl.minDistance = c.min; this.ctl.maxDistance = c.max * (innerWidth < innerHeight ? 1.4 : 1); this.ctl.maxPolarAngle = m === 'castle' ? Math.PI * .70 : Math.PI * .545;
     if (!dur) { this.cam.position.copy(to); this.ctl.target.copy(at); this.cam.fov = c.fov; this.cam.updateProjectionMatrix(); this.fly = null; } else this.fly = { t: 0, dur, p0: this.cam.position.clone(), a0: this.ctl.target.clone(), p1: to, a1: at, f0: this.cam.fov, f1: c.fov };
+  }
+  /** where to stand for a portrait: on her floor, clear of posts and rail, the low sun raking across her face */
+  portrait() {
+    const [px, pz] = [this.pos.x, this.pos.y], sun = Math.atan2(this.W.meta.sun[0], this.W.meta.sun[2]), inside = Math.hypot(px, pz) < 6, wrap = a => Math.abs(((a + Math.PI) % TAU + TAU) % TAU - Math.PI); let best = [this.yaw, 3], bs = -1e9;
+    for (let k = 0; k < 48; k++) for (const d of inside ? [3.2, 2.7, 2.2] : [4.3, 3.6, 3.0]) {
+      const a = k / 48 * TAU; let ok = true; for (const t of [.35, .7, 1]) { const x = px + Math.sin(a) * d * t, z = pz + Math.cos(a) * d * t, r = Math.hypot(x, z); if (inside ? r > 5.0 || (r < 2.6 && t > .6) : r > 10.0 || r < 7.0 || (Math.abs(x) < 1.7 && z > 0 && z < 8.6)) ok = false; for (const [ox, oz, or] of this.nav.obst) if (Math.hypot(x - ox, z - oz) < or + .30) ok = false; }
+      const s = (ok ? 0 : -50) - Math.abs(wrap(a - sun) - .85) * 1.1 - wrap(a - this.yaw) * .25 + d * .35; if (s > bs) { bs = s; best = [a, d]; } }
+    return best;
   }
   tour() { this.auto = !this.auto; if (this.auto) { if (this.on.every(Boolean)) this.reset(); if (this.mode === 'castle') this.view('house'); this.wait = .2; } else this.path = []; this.ui.state(this.on, this.mode, this.auto); }
   reset() { this.on.fill(false); this.bloomT = 0; this.fin = 0; this.done = false; this.want = null; this.ui.state(this.on, this.mode, this.auto); this.ui.say('ランプが消えて、星花がつぼみに戻りました'); }
@@ -78,7 +86,7 @@ export class Game {
     const od = this.door; this.door = clamp(this.door + Math.sign(want - this.door) * dt / 1.15, 0, 1); if (Math.abs(want - this.door) < dt) this.door = want; if (od !== this.door) { if ((od === 0 && want) || (od === 1 && !want)) this.sound.door(); if ((this.shadowClock += dt) > .12 || this.door === want) { this.W.dirty.world = true; this.shadowClock = 0; } }
     this.vel.x = damp(this.vel.x, tx, 6, dt); this.vel.y = damp(this.vel.y, tz, 6, dt); let nx = this.pos.x + this.vel.x * dt, nz = this.pos.y + this.vel.y * dt;
     if (!this.nav.free(nx, nz) && this.nav.free(this.pos.x, this.pos.y)) { if (this.nav.free(nx, this.pos.y)) nz = this.pos.y; else if (this.nav.free(this.pos.x, nz)) nx = this.pos.x; else { nx = this.pos.x; nz = this.pos.y; } } const mx = nx - this.pos.x, mz = nz - this.pos.y; this.pos.set(nx, nz);
-    const v = Math.hypot(this.vel.x, this.vel.y); let yawT = this.yaw; if (v > .12) yawT = Math.atan2(this.vel.x, this.vel.y);
+    const v = Math.hypot(this.vel.x, this.vel.y); let yawT = this.yaw; if (v > .12) { yawT = Math.atan2(this.vel.x, this.vel.y); this.greet = null; } else if (this.mode === 'her' && this.greet != null) yawT = this.greet;
     // light whatever lamp is within reach of the wand
     let cl = null, cd = 1.62; this.W.meta.lamps.forEach((l, i) => { const d = Math.hypot(l.base[0] - nx, l.base[2] - nz); if (!this.on[i] && !this.done && d < cd && (l.kind === 'int') === (Math.hypot(nx, nz) < 6)) { cd = d; cl = i; } }); if (cl !== null && this.raise < .3) this.light(this.faceLamp = cl);
     if (this.raiseT > 0) { this.raiseT -= dt; const l = this.W.meta.lamps[this.faceLamp]; yawT = Math.atan2(l.base[0] - nx, l.base[2] - nz) + .25; } this.raise = damp(this.raise, this.raiseT > 0 ? 1 : 0, 5, dt); let dy = ((yawT - this.yaw + Math.PI) % TAU + TAU) % TAU - Math.PI; this.yaw += dy * (1 - Math.exp(-5.5 * dt));
@@ -88,6 +96,7 @@ export class Game {
     // camera flights and follow
     if (this.fly) { const F = this.fly; F.t = Math.min(1, F.t + dt / F.dur); const e = ease(F.t); if (this.mode === 'her') F.a1.set(nx, 1.12, nz); this.cam.position.lerpVectors(F.p0, F.p1, e); this.cam.position.y += Math.sin(e * Math.PI) * Math.min(6, F.p0.distanceTo(F.p1) * .06); this.ctl.target.lerpVectors(F.a0, F.a1, e); this.cam.fov = F.f0 + (F.f1 - F.f0) * e; this.cam.updateProjectionMatrix(); if (F.t >= 1) this.fly = null; }
     else if (this.mode === 'her') { this.cam.position.x += mx; this.cam.position.z += mz; this.ctl.target.x = damp(this.ctl.target.x + mx, nx, 3, dt); this.ctl.target.z = damp(this.ctl.target.z + mz, nz, 3, dt); if (v > .4 && this.idleCam !== false) { const o = this.cam.position.clone().sub(this.ctl.target), r = Math.hypot(o.x, o.z); if (Math.hypot(nx, nz) < 5.6 && r > 3.2) { o.x *= 1 - dt * .5; o.z *= 1 - dt * .5; this.cam.position.copy(this.ctl.target).add(o); } } }
+    if (this.mode === 'her' && !this.fly && this.cam.position.y < 2.6) { const r = Math.hypot(this.cam.position.x, this.cam.position.z); if (r > 10.05 && r < 12.5) { const k = 1 - (1 - 10.05 / r) * Math.min(1, dt * 6); this.cam.position.x *= k; this.cam.position.z *= k; } }          // stay on her side of the balustrade
     if (this.cam.position.y < -37) this.cam.position.y = -37;
   }
 }

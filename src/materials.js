@@ -115,13 +115,14 @@ ${o.light || ''}
 }
 
 const GRIME = /* glsl */`
-{ float big=fbm3(vWP*vec3(.35,.22,.35)), str=n3(vec3(vWP.x*5.,vWP.y*.35,vWP.z*5.))*.6+n3(vec3(vWP.x*11.,vWP.y*.5,vWP.z*11.))*.4;
+{ float big=fbm3(vWP*vec3(.35,.22,.35)), vast=fbm3(vWP*vec3(.11,.07,.11)+5.), str=n3(vec3(vWP.x*5.,vWP.y*.35,vWP.z*5.))*.6+n3(vec3(vWP.x*11.,vWP.y*.5,vWP.z*11.))*.4;
   float wall=1.-abs(vWN.y); float occ=smoothstep(.78,.12,gAO);
-  float streak=smoothstep(.52,.86,str)*wall*smoothstep(.30,.62,big+occ*.35);
-  diffuseColor.rgb*=.86+.30*big;
-  diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.55,.53,.52),streak*.55);
+  float streak=smoothstep(.50,.84,str)*wall*smoothstep(.28,.60,big+occ*.40);
+  diffuseColor.rgb*=.78+.26*big+.24*vast;
+  diffuseColor.rgb*=mix(vec3(.93,.96,1.05),vec3(1.05,1.,.93),smoothstep(.35,.62,vast));                                                    // rain side cooler, lee side warmer: slow change over whole walls, not stone by stone
+  diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.55,.53,.52),streak*.62);
   diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.60,.62,.50),occ*.45);
-  float damp=smoothstep(-15.5,-18.2,vWP.y)*smoothstep(.35,.7,big+.2); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.50,.60,.38),damp*.55*wall);
+  float damp=smoothstep(-14.8,-18.0,vWP.y+1.6*(big-.5))*smoothstep(.32,.62,big+.2); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.46,.58,.36),damp*.68*wall);
 }`;
 
 export function makeMaterials(tex, quality) {
@@ -142,7 +143,7 @@ export function makeMaterials(tex, quality) {
   M.soil = std('soil', 'soil', 1.0);
   M.bark = std('bark', 'bark', .5);
   M.terracotta = std('terracotta', 'terracotta', .5);
-  M.rock = std('rock', 'rock', 8, { shadowSide: THREE.DoubleSide }, { key: 'rock', ...TRIPLANAR(8) , color: 'diffuseColor.rgb*=.80+.42*fbm3(vWP*.16); { float up=smoothstep(.45,.85,vWN.y+.25*(n3(vWP*1.7)-.5)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.115,.150,.055)*(.7+.7*n3(vWP*3.)),up*.8);} ' });
+  M.rock = std('rock', 'rock', 8, { shadowSide: THREE.DoubleSide }, { key: 'rock', ...TRIPLANAR(8) , color: 'diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),diffuseColor.rgb,.46)*vec3(1.02,.97,1.05); diffuseColor.rgb*=.74+.52*fbm3(vWP*.16); { float up=smoothstep(.45,.85,vWN.y+.25*(n3(vWP*1.7)-.5)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.115,.150,.055)*(.7+.7*n3(vWP*3.)),up*.8);} ' });
   M.ground = std('ground', 'ground', 3, {}, { color: 'diffuseColor.rgb*=(.75+.5*fbm3(vWP*.4))*2.1;' });
   M.wax = std('wax', null, 1, { roughness: .5 });
   M.curtain = std('curtain', 'fabric', .25, { side: THREE.DoubleSide, roughness: .9 }, { color: 'diffuseColor.rgb*=vec3(.34,.060,.055);', emissive: 'totalEmissiveRadiance+=diffuseColor.rgb*vTint.w*uRoomF*1.3;', uniforms: { uRoomF: U.uRoom }, fragPars: 'uniform float uRoomF;' });

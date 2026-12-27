@@ -44,7 +44,7 @@ def ashlar():
     n=2048; S=4.0; x,y,d,a,b=blocks(n,10,3,.42,1.0,.006,S); f=fbm(x,y,8,8,6,11); g=fbm(x,y,64,64,4,12); chip=ss(.25,.6,fbm(x,y,40,40,3,13))*.022
     e=ss(0,.030,d-chip); face=e*.016+(a-.5)*.007*e; tool=np.sin((x*np.where(b>.5,1,0)+y*np.where(b>.5,.35,1))*S*TAU*22+f*6)*.0006*(b>.25); pit=-ss(.18,.0,wor(x,y,90,90,14)[0])*ss(.1,.5,f)*.004
     h=face+f*.0045+g*.0022+(tool+pit)*e-(1-e)*.006+(1-e)*g*.003
-    L=.735+(a-.5)*.22+f*.08+g*.045; C=.042+(b-.5)*.040+f*.008; H=70+(a*7%1-.5)*46+f*12
+    L=.735+(a-.5)*.095+f*.09+g*.045; C=.040+(b-.5)*.015+f*.010; H=70+(a*7%1-.5)*17+f*13; odd=(a>.93); L=L-odd*.055; C=C+odd*.012
     stain=ss(.05,.55,fbm(x,y,5,3,5,21)); L=L-stain*.07; lich=ss(.32,.5,fbm(x,y,20,20,4,22)); L=L*(1-lich*.10); C=C+lich*.012; H=H+lich*24
     m=ss(.012,-.004,d-chip); L=L*(1-m)+(.60+g*.05)*m; C=C*(1-m)+.026*m
     save('ashlar',oklch(L,C,H),h,S,.80+g*.10-a*.06+(1-e)*.1,ns=1.15)
@@ -57,10 +57,10 @@ def slate():
     save('slate',oklch(.90+f*.07+g*.022+(e-1)*.05+bl*.03,.014+bl*.010,244-bl*60),h,S,.52+g*.10+bl*.14,ns=1.1)
 def oak():
     n=1024; S=.8; x,y=grid(n); w=fbm(x,y,3,1,4,51)*.10; rg=np.abs(((x+w)*13+fbm(x,y,6,1,3,52)*1.1)%1-.5)*2; fine=fbm(x,y,180,5,3,53); pore=ss(.15,.45,fbm(x,y,150,9,2,54)); h=-rg**3*.0007+fine*.0005-pore*.0008
-    save('oak',oklch(.80-.20*rg**2.2+fine*.07-pore*.12,.058+rg*.018,66-rg*10+fine*6),h,S,.56+pore*.2+fine*.08,ns=1.2)
+    save('oak',oklch(.75-.095*rg**2.2+fine*.05-pore*.07+.04*fbm(x,y,2,7,3,57),.056+rg*.010,64-rg*6+fine*4),h,S,.56+pore*.2+fine*.08,ns=1.2)
 def iron():
-    n=1024; S=1.0; x,y=grid(n); f=fbm(x,y,4,4,6,61); g=fbm(x,y,50,50,4,62); br=fbm(x,y,90,8,3,63); pat=ss(.12,.42,fbm(x,y,7,7,5,64)); chip=ss(.44,.50,fbm(x,y,14,14,5,65)); h=g*.0003+br*.00015-chip*.0009+pat*.0002
-    L=.90+f*.05-pat*.03; C=.012+pat*.035; H=165+pat*18; col=oklch(L,C,H); rust=oklch(.42+g*.08,.07,48); col=col*(1-chip[...,None])+rust*chip[...,None]; save('iron',col,h,S,.42+g*.14+pat*.22+chip*.2,metal=np.zeros_like(h)+.25*(1-chip),ns=1.0)
+    n=1024; S=1.0; x,y=grid(n); f=fbm(x,y,4,4,6,61); g=fbm(x,y,50,50,4,62); br=fbm(x,y,90,8,3,63); pat=ss(.12,.42,fbm(x,y,7,7,5,64)); cn=fbm(x,y,11,11,6,65); chip=ss(.47,.53,cn); halo=ss(.36,.47,cn)*(1-chip); h=g*.0003+br*.00015-chip*.0009+pat*.0002
+    L=.90+f*.05-pat*.03; C=.012+pat*.035; H=165+pat*18; col=oklch(L,C,H); rust=oklch(.56+g*.14+f*.05,.088,47+g*22); col=col*(1-.55*halo[...,None])+oklch(.72+g*.05,.050,66)*(.55*halo[...,None]); col=col*(1-chip[...,None])+rust*chip[...,None]; save('iron',col,h,S,.42+g*.14+pat*.22+chip*.2,metal=np.zeros_like(h)+.25*(1-chip),ns=1.0)
 def gold():
     n=1024; S=.6; x,y=grid(n); f=fbm(x,y,4,4,6,71); g=fbm(x,y,70,70,3,72); sm=ss(.0,.5,fbm(x,y,6,10,4,73)); h=g*.00008+f*.0002; save('gold',oklch(.86+f*.03-sm*.06,.115-sm*.01,84-sm*10),h,S,.24+sm*.22+g*.07,metal=np.ones_like(h),ns=1.0)
 def paving():

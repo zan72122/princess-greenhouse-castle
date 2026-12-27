@@ -15,7 +15,11 @@ def rock_disp(P, s=1.0, seed=0):
 def pinnacle(b, cx, cz, rx, rz, ytop, ybot, nA, nH, flare, seed, s=1.0):
     A=np.arange(nA)*TAU/nA; T=np.linspace(0,1,nH); Y=ytop+(ybot-ytop)*T
     Rf=1-.05*np.sin(np.minimum(1,T*4)*math.pi)+flare*T**1.5
-    P=np.stack(np.broadcast_arrays(cx+rx*np.sin(A)[None]*Rf[:,None],Y[:,None],cz+rz*np.cos(A)[None]*Rf[:,None]),-1)
+    Tn_=T[:,None]; An=A[None]; lobe=lambda a0,w: np.exp(-(((An-math.radians(a0)+math.pi)%TAU-math.pi)/w)**2)
+    rise=np.clip((Tn_-.035)/.10,0,1); rise=rise*rise*(3-2*rise); waist=rise*np.clip((.95-Tn_)/.55,0,1)
+    under=waist*(.17+.13*lobe(-62,.55)+.11*lobe(118,.6)+.06*np.sin(An*3+1.1)); under=under-np.clip(Tn_*6,0,1)*waist*sum(k*lobe(a,w) for a,w,k in ((-18,.20,.16),(38,.24,.17),(82,.16,.12),(170,.26,.17),(-118,.22,.15)))       # hollows bitten under the rim, ribs that carry it
+    Rr=Rf[:,None]-under*(1.0 if s>=1 else .55)
+    P=np.stack(np.broadcast_arrays(cx+rx*np.sin(A)[None]*Rr,Y[:,None],cz+rz*np.cos(A)[None]*Rr),-1)
     n=np.stack(np.broadcast_arrays(np.sin(A)[None]/rx,0*Y[:,None],np.cos(A)[None]/rz),-1); n=norm(n)
     d=rock_disp(P,s,seed); st=np.sin((P[...,1]+1.2*fbm(P/15,2,seed+9))*.9)                                      # bedding ledges
     d=d+.42*s*np.sign(st)*np.abs(st)**.35

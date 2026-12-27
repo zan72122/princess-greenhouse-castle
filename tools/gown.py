@@ -8,9 +8,9 @@ sm=lambda a,b,x: (lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 v,u=np.meshgrid((np.arange(N)+.5)/N,(np.arange(N)+.5)/N,indexing='ij')
 def ramp(t,ks): K=np.array([okl(*k[1:]) for k in ks]); return np.stack([np.interp(t,[k[0] for k in ks],K[:,i]) for i in range(3)],-1)
 t1=np.clip(v/.42,0,1); t2=np.clip((v-.44)/.42,0,1); t3=np.clip((v-.88)/.11,0,1)
-under=ramp(t1,[(0,.90,.045,40),(.35,.86,.062,22),(.68,.77,.095,5),(.88,.66,.120,350),(1,.56,.130,335)])
+under=ramp(t1,[(0,.93,.020,330),(.35,.89,.045,350),(.68,.79,.090,352),(.88,.67,.122,345),(1,.56,.132,332)])
 over=ramp(t2,[(0,.72,.105,2),(.30,.63,.130,352),(.62,.50,.140,335),(1,.37,.130,305)])
-bod=ramp(t3,[(0,.90,.045,40),(1,.80,.080,14)])
+bod=ramp(t3,[(0,.58,.150,358),(.6,.52,.155,352),(1,.46,.150,345)])
 C=np.where((v<.43)[...,None],under,np.where((v<.87)[...,None],over,bod))
 H=np.zeros((N,N)); G=np.zeros((N,N)); S=np.zeros((N,N))                                       # height (m), gold cover, sequin
 def circ(vv):

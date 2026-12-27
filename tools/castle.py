@@ -161,6 +161,9 @@ def tower(b, c, r, y0, y1, roof_h, wins=(), over=.32, crown=1.5, seed=0, flag=No
         for i in range(m):
             o=arch_outline(.34,.8,'round',5,TAU*ro*(i+.5)/m,y1+.42); ha.append(o)
             loop_sweep(b,'trim',Wc,o,[(.09,0),(.09,.04),(0,.04),(0,-.3)],crease=30)
+            uc=TAU*ro*(i+.5)/m; yo=y1+.42; Po,To=cdt([np.asarray(o)],[]); b.add('wglass',Wc(Po[:,0],Po[:,1],np.full(len(Po),-.135)),To,Po)
+            wbox(b,'oak',Wc,uc,yo+.40,-.125,.028,.80,.03,.004)
+            for q in (.27,.54): wbox(b,'oak',Wc,uc,yo+q,-.125,.34,.024,.028,.004)
         wall(b,'ashlar',Wc,0,TAU*ro,y1+.15,y1+crown,ha,du=.45,dy=.5)
         P,F,U=lathe([(ro-.3,y1+.1),(ro-.3,y1+crown)],seg); b.add('room',P+c,F,U,w=.42*lit)
         P,F,U=lathe([(0,y1+.2),(ro-.3,y1+.2)],seg); b.add('trim',P+c,F[:,::-1],None)
