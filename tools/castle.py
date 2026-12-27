@@ -187,8 +187,9 @@ def plank_door(b,W,o,u,y,w,h,t):
         wbox(b,'oak',W,x,(y+yt)/2,-t*.7,w/n*.94,yt-y,.09,.012,tint=jitter((.9,.85,.8),.14))
     P2,T=cdt([L],[]); b.add('oak',W(P2[:,0],P2[:,1],np.full(len(P2),-t*.7-.03)),T,P2,tint=(.35,.3,.28))
     for yy in (y+h*.18,y+h*.62):
-        wbox(b,'iron_dark',W,u,yy,-t*.7+.055,w*.92,.075,.025,.008)
-        for i in range(6): q=box((0,0,0),(.05,.05,.03),.012)[0]; P,F,_=box((0,0,0),(.05,.05,.035),.012); x=u-w*.42+w*.84*i/5; b.add('iron_dark',W(P[:,0]+x,P[:,1]+yy,P[:,2]-t*.7+.075),F)
+        us=np.linspace(0,w/2,80); k=inside(np.c_[u+us*.999,np.full(80,yy+.045)],L); hw=(us[k].max() if k.any() else w*.3)*.93                      # a strap ends where the arch does
+        wbox(b,'iron_dark',W,u,yy,-t*.7+.055,2*hw,.075,.025,.008)
+        for i in range(6): P,F,_=box((0,0,0),(.05,.05,.035),.012); x=u-hw*.91+hw*1.82*i/5; b.add('iron_dark',W(P[:,0]+x,P[:,1]+yy,P[:,2]-t*.7+.075),F)
     P,F,U=sweep([(math.cos(a)*.10,math.sin(a)*.10,0) for a in np.linspace(0,TAU,18)[:-1]],ring(.014,6),closed=True); b.add('iron_dark',W(P[:,0]+u+w*.2,P[:,1]+y+h*.42,P[:,2]-t*.7+.075),F,U)
 
 # ---------------------------------------------------------------- keep and terrace

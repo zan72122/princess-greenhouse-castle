@@ -57,22 +57,27 @@ export class Post {
           float y0=${(CLOUD_Y + 7).toFixed(1)}, H=5.5; float a0=exp(-clamp((uCam.y-y0)/H,-4.,30.)), a1=exp(-clamp((w.y-y0)/H,-4.,30.)); float dy=w.y-uCam.y; float hf=abs(dy)>.05?H*abs(a0-a1)/abs(dy):a0; float od=L*(.00042+.030*hf);
           vec3 fd=normalize(vec3(v.x,.03+max(v.y,0.),v.z)); vec3 fc=skyClear(fd,0.)*.92; float f=1.-exp(-od); col=mix(col,fc,f); }
         float mu=max(0.,dot(v,uSun)); float ph=.35+1.9*pow(mu,5.); col+=${SUNCOL}*as.y*.00020*ph;
+        float znr=1.;
         if(uVol>.5){ float z=lz(d), cov=clamp(c.a,0.,1.); vec3 bg=col;                              // alpha = share of the pixel that stands in front of the clouds (a bright reflection on a pane counts)
           if(cov>.02&&cov<.985){ float m=cov; vec2 px=1./vec2(textureSize(tC,0)); for(int i=0;i<8;i++){ float t=float(i)*.7854; vec4 q=textureLod(tC,vUv+vec2(cos(t),sin(t))*px*(i%2==0?1.5:2.5),0.); if(q.a<m){ m=q.a; bg=min(q.rgb,vec3(26.)); } } }
           vec2 b=(floor(vUv/uHp)+.5)*uHp; vec4 V[9]; float Z[9], G[9], zf=0., zn=z;
           for(int i=0;i<9;i++){ vec2 u=b+vec2(float(i%3)-1.,float(i/3)-1.)*uHp; vec2 dq=(vUv-u)/uHp; V[i]=textureLod(tV,u,0.); Z[i]=lz(textureLod(tD,u+uO,0.).x); G[i]=dot(dq,dq)*1.15; zf=max(zf,Z[i]); zn=min(zn,Z[i]); }
           if(cov<.02) zf=zn=z; else if(cov>.985) zn=z;                                                                                                                  // nothing near here: the cloud belongs to this very depth
+          znr=zn/max(z,1e-3);
           vec4 sn=vec4(0.), sf=vec4(0.); float yn=uCam.y+v.y*L*zn/max(z,1e-3), wn=zn<400.?mix(1e-6,4e-3,smoothstep(-32.,-20.,yn)):cov>.02?1e6:1e-6, wf=1e-6;                                                                  // a near thing whose neighbours all lie far off has no cloud in front of it
           for(int i=0;i<9;i++){ float k=exp(-min(12.,abs(Z[i]-zn)/(zn*.03+.05))-G[i])+1e-6; sn+=V[i]*k; wn+=k; k=exp(-min(12.,abs(Z[i]-zf)/(zf*.03+.05))-G[i])+1e-6; sf+=V[i]*k; wf+=k; }
           sn/=wn; sf/=wf;
           vec3 br=min((1.-cov)*bg,col), nr=col-br; col=br*(1.-sf.a)+nr*(1.-sn.a)+(1.-cov)*sf.rgb+cov*sn.rgb; }
         col*=uNight;
-        if(uStar>.003){ vec3 o=uCam-vec3(0.,3.0,0.); float len=d<1.?L:4000., far=smoothstep(10.,46.,length(o));                                                              // the lit greenhouse seen through its own moist air, and the halo it lends the evening around it
-          vec3 rs=vec3(1./6.2,1./9.2,1./6.2), oo=o*rs, vv=v*rs; float A=length(vv); vv/=A; float B=-dot(oo,vv), s2=1.-(dot(oo,oo)-B*B), hz=0., hm=0.;
-          if(s2>0.){ float s1=sqrt(s2), t0=max(-B,-s1), t1=min(len*A-B,s1); if(v.y<-1e-4) t1=min(t1,(.05-uCam.y)/v.y*A-B); else if(uCam.y<0.) t0=max(t0,(.05-uCam.y)/max(v.y,1e-4)*A-B);                  // density (1-r2)^2 dies away at the glass, so no edge shows
-            if(t1>t0){ vec2 q=vec2(t0,t1), q3=q*q*q, f=s2*s2*q-.6667*s2*q3+.2*q3*q*q; hz=(f.y-f.x)/A; hm=clamp((uCam.y+v.y*(B+clamp(0.,t0,t1))/A)/8.,0.,1.); } }
-          float tm=-dot(o,v), a5=sqrt(dot(o,o)-tm*tm+30.), hl=max(0.,(atan((len-tm)/a5)+atan(tm/a5))/a5-.045);
-          col+=uStar*(mix(.10,1.,far)*hz*.150*mix(vec3(1.12,.62,.27),uStarCol*1.05,smoothstep(.05,.75,hm))+far*hl*.17*mix(vec3(1.,.66,.40),uStarCol,.55)); }
+        if(uStar>.003){ vec3 o=uCam-vec3(0.,3.0,0.); float far=smoothstep(10.,46.,length(o)), cv=clamp(c.a,0.,1.); vec2 LN=cv>.985?vec2(d<1.?L:4000.):vec2(4000.,uVol>.5?L*znr:(d<1.?L:4000.));       // an edge pixel holds a bar and the sky behind it: each gets the haze of its own distance
+          vec3 rs=vec3(1./6.2,1./9.2,1./6.2), oo=o*rs, vv=v*rs, hc=vec3(0.); float A=length(vv); vv/=A; float B=-dot(oo,vv), s2=1.-(dot(oo,oo)-B*B), tm=-dot(o,v), a5=sqrt(dot(o,o)-tm*tm+30.);                     // the lit greenhouse seen through its own moist air, and the halo it lends the evening around it
+          if(cv>.985&&far>.02){ float ex=max(1.,tm+10.), zq=lz(d), m=min(LN.y,ex)*.4; vec2 px=1./vec2(textureSize(tD,0)); for(int i=0;i<4;i++){ vec2 e=vec2(i<2?float(i)*2.-1.:0.,i>1?float(i)*2.-5.:0.); m+=.15*min(ex,L*lz(textureLod(tD,vUv+e*px,0.).x)/zq); } LN.y=m; }                 // depth has one sample a pixel: soften it where a bar crosses the lit floor
+          for(int k=0;k<2;k++){ float len=LN[k], wt=k==0?1.-cv:cv, hz=0., hm=0.; if(cv>.985){ if(k==0) continue; wt=1.; }
+            if(s2>0.){ float s1=sqrt(s2), t0=max(-B,-s1), t1=min(len*A-B,s1); if(v.y<-1e-4) t1=min(t1,(.05-uCam.y)/v.y*A-B); else if(uCam.y<0.) t0=max(t0,(.05-uCam.y)/max(v.y,1e-4)*A-B);                  // density (1-r2)^2 dies away at the glass, so no edge shows
+              if(t1>t0){ vec2 q=vec2(t0,t1), q3=q*q*q, f=s2*s2*q-.6667*s2*q3+.2*q3*q*q; hz=(f.y-f.x)/A; hm=clamp((uCam.y+v.y*(B+clamp(0.,t0,t1))/A)/8.,0.,1.); } }
+            float hl=max(0.,(atan((len-tm)/a5)+atan(tm/a5))/a5-.045);
+            hc+=wt*(mix(.10,1.,far)*hz*.110*mix(vec3(1.12,.62,.27),uStarCol*1.05,smoothstep(.05,.75,hm))+far*hl*.17*mix(vec3(1.,.66,.40),uStarCol,.55)); }
+          col+=uStar*hc; }
         gl_FragColor=vec4(col,1.); }`, { uStar: U.uStar, uNight: U.uNight, uStarCol: U.uStarCol, uO: this.oV, tV: v(null), uHp: v(new THREE.Vector2()), uVol: v(0), uN: v(.1), uF: v(3000), tC: v(null), tA: v(null), tD: v(null), uPI: v(new THREE.Matrix4()), uCW: v(new THREE.Matrix4()), uCam: v(new THREE.Vector3()), uAO: v(1), uSun: ENV.uSun });
     this.down = mk(/* glsl */`varying vec2 vUv; uniform sampler2D t; uniform vec2 px; uniform float uFirst; vec3 s(vec2 o){ vec3 c=texture2D(t,vUv+o*px).rgb; if(uFirst>.5){ float l=max(c.r,max(c.g,c.b)); c*=max(0.,l-1.15)/max(l,1e-4); c=c/(1.+l*.16);} return c; }
       void main(){ vec3 c=s(vec2(0.))*.125+(s(vec2(-2,2))+s(vec2(2,2))+s(vec2(-2,-2))+s(vec2(2,-2)))*.03125+(s(vec2(0,2))+s(vec2(-2,0))+s(vec2(2,0))+s(vec2(0,-2)))*.0625+(s(vec2(-1,1))+s(vec2(1,1))+s(vec2(-1,-1))+s(vec2(1,-1)))*.125; gl_FragColor=vec4(c,1.); }`, { t: v(null), px: v(new THREE.Vector2()), uFirst: v(0) });

@@ -305,7 +305,7 @@ def chain(b,p,q):
     p,q=np.asarray(p,float),np.asarray(q,float); L=np.linalg.norm(q-p); n=max(2,int(L/.05)); d=(q-p)/L; M=look(d,(1,0,0))
     for i in range(n): c=p+d*L*(i+.5)/n; e=np.array([(math.cos(t)*.012,0,math.sin(t)*.030) for t in np.linspace(0,TAU,9)[:-1]]); P,F,U=sweep(e@rotz(math.pi/2*(i%2)).T,ring(.0035,4),closed=True); b.add('iron_dark',xf(P,M,c),F,U,crease=80)
 
-def mother(b,FL):
+def mother_(b,FL):
     """the eldest star-flower: braided stems from the upper bed, seven great blooms"""
     base=np.array([0,.80,0]); 
     for k in range(3):
@@ -323,6 +323,13 @@ def mother(b,FL):
                 u=(n_+1.2)/8; c=S_[min(11,int(u*11))]; ab=aa+n_*2.4; dd=norm(polar(ab,1.0)+[0,-.25+.30*(n_%2),0]); FL.append(dict(p=(c+dd*.012).tolist(),d=dd.tolist(),s=float(.105-.050*u),r=float(rng.random()),k=1))
     FL.append(dict(p=[0,3.72,0],d=[0.0,.92,.38],s=.42,r=.5,k=1)); rod(b,'bark',bezier([(0,1.9,0),(.05,2.8,0),(0,3.72,-.02)],14),.03,8,scale=np.linspace(1.4,.7,14),tint=(.75,.95,.7))
     for i in range(16): a=i*2.399; L=rng.uniform(.4,.6); P,F,U=leaf(L,L*.45,1.0,.2,2,5); b.add('leaf',xf(P,roty(a)@rotx(-rng.uniform(.2,.9)),(math.sin(a)*.12,.82,math.cos(a)*.12)),F,U,tint=jitter(GREENS[i%5],.1),crease=80)
+
+def mother(b,FL,g=1.28):
+    """grown about the crown of the upper bed so that it fills the dome and reads from the bridge"""
+    t=Builder(); fl=[]; mother_(t,fl); o=np.array([0,.80,0])
+    for mat,parts in t.parts.items():
+        for (C,U,T,Ww,cr,te) in parts: b.parts.setdefault(mat,[]).append((o+(C-o)*g,U,T,Ww,cr,te))
+    for f in fl: f['p']=(o+(np.array(f['p'])-o)*g).tolist(); f['s']=float(f['s']*(g if f['s']>.2 else 1.25)); FL.append(f)
 
 def staging(b,FL,a):
     """three-step plant stand: cast legs, slatted shelves resting on brackets"""
