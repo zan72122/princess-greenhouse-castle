@@ -152,7 +152,7 @@ export function makeMaterials(tex, quality) {
   M.soil = std('soil', 'soil', 1.0);
   M.bark = std('bark', 'bark', .5);
   M.terracotta = std('terracotta', 'terracotta', .5);
-  M.rock = std('rock', 'rock', 8, { shadowSide: THREE.DoubleSide }, { key: 'rock', ...TRIPLANAR(8) , color: 'diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),diffuseColor.rgb,.46)*vec3(1.02,.97,1.05); diffuseColor.rgb*=.74+.52*fbm3(vWP*.16); { float up=smoothstep(.45,.85,vWN.y+.25*(n3(vWP*1.7)-.5)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.115,.150,.055)*(.7+.7*n3(vWP*3.)),up*.8);} ' });
+  M.rock = std('rock', 'rock', 8, { shadowSide: THREE.DoubleSide }, { key: 'rock', ...TRIPLANAR(8) , color: 'diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),diffuseColor.rgb,.30)*vec3(.97,.965,1.10); diffuseColor.rgb*=.74+.52*fbm3(vWP*.16); { float up=smoothstep(.45,.85,vWN.y+.25*(n3(vWP*1.7)-.5)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.115,.150,.055)*(.7+.7*n3(vWP*3.)),up*.8);} ' });
   M.ground = std('ground', 'ground', 3, {}, { color: 'diffuseColor.rgb*=(.75+.5*fbm3(vWP*.4))*2.1;' });
   M.wax = std('wax', null, 1, { roughness: .5 });
   M.curtain = std('curtain', 'fabric', .25, { side: THREE.DoubleSide, roughness: .9 }, { color: 'diffuseColor.rgb*=vec3(.34,.060,.055);', emissive: 'totalEmissiveRadiance+=diffuseColor.rgb*vTint.w*roomW(vWP)*1.3;', fragPars: 'uniform float uRoom,uWaveR; ' + ROOMW });

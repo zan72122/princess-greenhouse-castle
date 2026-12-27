@@ -53,7 +53,7 @@ def main():
     for g,m,o,k in S:
         if m=='leaf': lf[o:o+k]=True
     lights=[(np.array(l['flame']),.05) for l in meta['lamps']]
-    fl=np.array([f['p'] for f in meta['flowers'] if math.hypot(f['p'][0],f['p'][2])<6]); big=[np.array(f['p']) for f in meta['flowers'] if f['k']==1]
+    fl=np.array([f['p'] for f in meta['flowers'] if math.hypot(f['p'][0],f['p'][2])<6 and (f['k']==0 or f['s']>.2)]); big=[np.array(f['p']) for f in meta['flowers'] if f['k']==1 and f['s']>.2]
     # star flowers act as clustered soft emitters
     from scipy.cluster.vq import kmeans2
     cen,_=kmeans2(fl,14,seed=3,minit='++'); nfl=len(cen)+len(big)

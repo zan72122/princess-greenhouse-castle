@@ -46,7 +46,7 @@ export function makeFlowers(meta, quality) {
   const pal = [[.44, .78, 1.0], [.62, .52, 1.0], [1.0, .47, .70], [.50, .92, .86], [.86, .66, 1.0]], mesh = new THREE.InstancedMesh(g, mat, n), M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), yaw = new THREE.Quaternion();
   L.forEach((f, i) => {
     v.set(...f.d).normalize(); q.setFromUnitVectors(up, v); yaw.setFromAxisAngle(up, f.r * 6.283); q.multiply(yaw); M.compose(new THREE.Vector3(...f.p), q, new THREE.Vector3(1, 1, 1).multiplyScalar(f.s)); mesh.setMatrixAt(i, M);
-    A.set([f.p[0], f.p[1], f.p[2], f.r], i * 4); const l = meta.flowerLight?.[i] || [.3, .3, .4, .7]; IL.set(l.slice(0, 3), i * 3); const c = f.k ? [.60, .72, 1.0] : pal[Math.floor(f.r * 997) % 5]; TA.set([...c, f.k], i * 4);
+    A.set([f.p[0], f.p[1], f.p[2], f.r], i * 4); const l = meta.flowerLight?.[i] || [.3, .3, .4, .7]; IL.set(l.slice(0, 3), i * 3); const c = f.k ? (f.s > .2 ? [.60, .72, 1.0] : [[.70, .84, 1.0], [.86, .74, 1.0], [1.0, .82, .78]][Math.floor(f.r * 997) % 3]) : pal[Math.floor(f.r * 997) % 5]; TA.set([...c, f.k], i * 4);
   });
   g.setAttribute('iA', new THREE.InstancedBufferAttribute(A, 4)); g.setAttribute('iL', new THREE.InstancedBufferAttribute(IL, 3)); g.setAttribute('iTintA', new THREE.InstancedBufferAttribute(TA, 4));
   patch(mat, { key: 'starflower', dynamic: true, lampK: .55, noTint: true, uniforms: u, vertPars: FN, fragPars: 'varying vec4 vK; varying float vBl; varying vec3 vIL2; varying vec3 vCA; varying float vRnd; uniform float uGlow;',
@@ -57,7 +57,7 @@ export function makeFlowers(meta, quality) {
       if(vK.x<.5){ float vein=smoothstep(.10,.0,t)*.35+smoothstep(.06,.0,abs(fract(t*3.+s*.6)-.5))*.18*smoothstep(1.,.2,s); vec3 tip=vCA*vCA, mid=mix(vCA,vec3(1.),.22), core=vec3(1.,.90,.62); col=mix(core,mid,smoothstep(.04,.34,s)); col=mix(col,tip,smoothstep(.45,1.,s)); col*=1.-vein*.45; col=mix(vec3(.42,.52,.58)*mix(vec3(1.),vCA,.7),col,.35+.65*vBl); }
       else if(vK.x<1.5) col=vec3(.30,.50,.20)*(.75+.5*s); else col=mix(vec3(.75,.80,.50),vec3(1.,.66,.16),smoothstep(.7,.85,s)); diffuseColor.rgb=col; gAO=mix(.62,1.,smoothstep(0.,.5,s)); }`,
     emissive: /* glsl */`{ float s=vK.z; float pu=.86+.14*sin(uTime*1.3+vRnd*40.); float g=uGlow*vBl*pu; vec3 e=vec3(0.); if(vK.x<.5){ float edge=pow(abs(vK.w),3.); e=mix(vec3(1.,.72,.34)*1.9,vCA*vCA*(.52+.55*edge),smoothstep(.02,.42,s))*(1.05-.42*s)*(1.-.25*smoothstep(.10,.0,abs(vK.w))); } else if(vK.x<1.5) e=vec3(.20,.34,.16)*.55; else e=vec3(1.,.62,.18)*2.4*smoothstep(.7,.85,s); totalEmissiveRadiance+=e*g*1.35; }`,
-    light: '#if defined(RE_IndirectDiffuse)\n iblIrradiance=(vIL2*.72+uStarCol*uStar*.05)*PI*gAO;\n#endif',
+    light: '#if defined(RE_IndirectDiffuse)\n iblIrradiance=(vIL2*.72+uStarCol*uStar*.05)*PI*gAO;\n#endif\n#if NUM_DIR_LIGHTS > 0\n if(vK.x<1.5){ float bt=max(0.,dot(-geometryNormal,directionalLights[0].direction)); reflectedLight.directDiffuse+=directionalLights[0].color*bt*sunShade()*material.diffuseColor*(vK.x<.5?mix(1.,.45,smoothstep(.10,.0,abs(vK.w))):.5)*.16; }\n#endif',
   });
   mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = true; mesh.name = 'starflowers'; group.add(mesh);
   // star-dust: tiny faceted solids that drift up while the flowers open

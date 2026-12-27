@@ -317,6 +317,10 @@ def mother(b,FL):
         for q in range(4):
             p=pts[3+q*3]; aa=a+rng.uniform(-1.6,1.6); L=rng.uniform(.30,.46); P,F,U=leaf(L,L*.45,.9,.2,2,5); b.add('leaf',xf(P,roty(aa)@rotx(-.2),p),F,U,tint=jitter(GREENS[q%5],.1),crease=80)
         FL.append(dict(p=tip.tolist(),d=norm(polar(a,.8)+[0,.55,0]).tolist(),s=[.30,.34,.26][tier],r=float(rng.random()),k=1))
+        for q,j in enumerate((8,11,14)):                                                                       # trailing sprays, the mark of the eldest plant: strings of small stars hang from every bough
+            p=pts[j]; aa=a+(q-1)*.55+rng.uniform(-.15,.15); L=rng.uniform(.50,.82)*(1 if tier<2 else .72); o=polar(aa,.10+.05*q); S_=bezier([p,p+o+[0,.05,0],p+o*1.6-[0,L*.55,0],p+o*1.45-[0,L,0]],12); rod(b,'bark',S_,.0065,5,scale=np.linspace(1.2,.4,12),tint=(.62,.95,.60))
+            for n_ in range(7):
+                u=(n_+1.2)/8; c=S_[min(11,int(u*11))]; ab=aa+n_*2.4; dd=norm(polar(ab,1.0)+[0,-.25+.30*(n_%2),0]); FL.append(dict(p=(c+dd*.012).tolist(),d=dd.tolist(),s=float(.105-.050*u),r=float(rng.random()),k=1))
     FL.append(dict(p=[0,3.72,0],d=[0.0,.92,.38],s=.42,r=.5,k=1)); rod(b,'bark',bezier([(0,1.9,0),(.05,2.8,0),(0,3.72,-.02)],14),.03,8,scale=np.linspace(1.4,.7,14),tint=(.75,.95,.7))
     for i in range(16): a=i*2.399; L=rng.uniform(.4,.6); P,F,U=leaf(L,L*.45,1.0,.2,2,5); b.add('leaf',xf(P,roty(a)@rotx(-rng.uniform(.2,.9)),(math.sin(a)*.12,.82,math.cos(a)*.12)),F,U,tint=jitter(GREENS[i%5],.1),crease=80)
 
