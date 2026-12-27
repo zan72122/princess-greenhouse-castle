@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { patch, U } from './materials.js';
+import { patch, U, LAMP_GAIN, STAR_GAIN, GATE_GAIN } from './materials.js';
 import { buildGeometry } from './loader.js';
 
 const P = { uLag: { value: new THREE.Vector3() }, uHead: { value: new THREE.Vector2() }, uTipL: { value: 0 }, uAct: { value: 0 } };
@@ -32,7 +32,7 @@ export function makePrincessMaterials(tex, mats) {
     color: /* glsl */`{ vec2 q=vUvP; q.y+=.02; float r=length(q),a=atan(q.y,q.x); vec3 scl=mix(vec3(.74,.70,.69),vec3(.60,.42,.40),smoothstep(.55,1.,r)); float R=.655; float k=r/R; float fib=n3(vec3(cos(a)*9.,sin(a)*9.,k*2.5))*.6+n3(vec3(cos(a)*24.,sin(a)*24.,k*4.))*.4;
       vec3 iris=mix(vec3(.035,.070,.20),vec3(.17,.32,.66),smoothstep(.15,1.,fib*.9+.35*(1.-abs(k-.62)*2.))); iris=mix(iris,vec3(.36,.30,.55)*.8,smoothstep(.62,.40,k)*.7); iris=mix(iris,vec3(.50,.56,.92),smoothstep(-.05,-.75,q.y/R)*.62); iris*=mix(1.,.16,smoothstep(.80,1.,k)); iris=mix(iris,vec3(.006,.006,.012),smoothstep(.43,.38,k));
       diffuseColor.rgb=mix(iris,scl,smoothstep(.965,1.04,k)); diffuseColor.rgb*=mix(.40,1.,smoothstep(.55,.05,q.y)); gAO=max(gAO,.75); }`,
-    light: '{ vec3 R=reflect(-geometryViewDir,geometryNormal); vec3 k1=normalize(vec3(-.42,.62,.70)); reflectedLight.directSpecular+=vec3(1.,.90,.80)*(smoothstep(.955,.968,dot(R,k1))*2.0)+vec3(.55,.62,.95)*smoothstep(.985,.993,dot(R,normalize(vec3(.45,-.50,.80))))*.55; }' });
+    emissive: `{ vec2 q=vUvP; float r=length(q+vec2(0.,.02)); totalEmissiveRadiance+=diffuseColor.rgb*smoothstep(.68,.60,r)*.38; float h1=length((q-vec2(-.20,.23))*vec2(1.,.92)), h2=length(q-vec2(.24,-.27)); totalEmissiveRadiance+=vec3(1.,.93,.86)*smoothstep(.150,.118,h1)*1.5+vec3(.62,.70,1.)*smoothstep(.085,.045,h2)*.45; }` });
   M.lash = mk('lash', S, { color: 0x2a1812, roughness: .55 });
   const satin = (n, p, o, k) => mk(n, Y, { side: THREE.DoubleSide, sheen: .55, sheenRoughness: .38, sheenColor: new THREE.Color(1, .72, .80), ...p }, o, k);
   const dt = { map: tex.dress_c, normalMap: tex.dress_n, roughnessMap: tex.dress_r, metalnessMap: tex.dress_r, metalness: 1, roughness: 1, normalScale: new THREE.Vector2(.9, .9) };
@@ -64,7 +64,7 @@ export class Princess {
   /** place and light her: x, z, yaw, wand raise 0..1, head look yaw/pitch */
   set(x, z, yaw, raise = 0, hy = 0, hp = 0, y = 0) { this.g.position.set(x, y, z); this.g.rotation.y = yaw; this.arm.rotation.set(-raise * .95, raise * .10, raise * -.18); P.uHead.value.set(hy, hp); this.g.updateMatrixWorld(true); }
   light() {
-    const p = this.probe.sample(this.g.position.x, this.g.position.z), a = U.uLampA.value, b = U.uLampB.value, L = [a.x, a.y, a.z, a.w, b.x, b.y, b.z, b.w]; let l = 0; for (let i = 0; i < 8; i++) l += p[4 + i] * L[i]; l *= 5.5 * .45; const st = p[12] * U.uStar.value * 2.4, rm = p[13] * 1.7 * U.uRoom.value + p[14] * 3.2 * U.uGate.value * .6, c = U.uLampCol.value, s = U.uStarCol.value;
+    const p = this.probe.sample(this.g.position.x, this.g.position.z), a = U.uLampA.value, b = U.uLampB.value, L = [a.x, a.y, a.z, a.w, b.x, b.y, b.z, b.w]; let l = 0; for (let i = 0; i < 8; i++) l += p[4 + i] * L[i]; l *= LAMP_GAIN * .45; const st = p[12] * U.uStar.value * STAR_GAIN, rm = p[13] * 1.7 * U.uRoom.value + p[14] * GATE_GAIN * U.uGate.value * .6, c = U.uLampCol.value, s = U.uStarCol.value;
     U.uProbe.value.setRGB(p[0] + c.r * l + s.r * st + rm, p[1] + c.g * l + s.g * st + rm * .55, p[2] + c.b * l + s.b * st + rm * .24); }
   cloth(vx, vz, dt) { const c = Math.cos(-this.g.rotation.y), s = Math.sin(-this.g.rotation.y), lx = vx * c + vz * s, lz = -vx * s + vz * c, k = 1 - Math.exp(-dt * 4); this.lag.x += (-lx * .55 - this.lag.x) * k; this.lag.z += (-lz * .55 - this.lag.z) * k; P.uLag.value.copy(this.lag); P.uAct.value += (Math.min(1, Math.hypot(vx, vz)) - P.uAct.value) * k; }
 }

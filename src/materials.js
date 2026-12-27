@@ -23,7 +23,7 @@ export const U = {                                  // shared by every surface
   uProbe: { value: new THREE.Color(.4, .35, .45) }, uProbeStar: { value: 0 },
 };
 const BAKE_SCALE = { stat: 2.4, lamp: 2.6, star: 2.2, room: 1.6, gate: 2.6 };
-const LAMP_GAIN = 5.5, STAR_GAIN = 2.4, GATE_GAIN = 3.2;
+export const LAMP_GAIN = 8.0, STAR_GAIN = 4.6, GATE_GAIN = 3.6;
 
 const VERT_PARS = b => /* glsl */`
 attribute vec4 aTint; attribute float aW; varying vec4 vTint; varying float vAOp; float gAOv=1.; varying vec3 vWP; varying vec3 vWN;
@@ -134,14 +134,14 @@ export function makeMaterials(tex, quality) {
   M.soil = std('soil', 'soil', 1.0);
   M.bark = std('bark', 'bark', .5);
   M.terracotta = std('terracotta', 'terracotta', .5);
-  M.rock = std('rock', 'rock', 8, {}, { key: 'rock', ...TRIPLANAR(8) , color: 'diffuseColor.rgb*=.80+.42*fbm3(vWP*.16); { float up=smoothstep(.45,.85,vWN.y+.25*(n3(vWP*1.7)-.5)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.115,.150,.055)*(.7+.7*n3(vWP*3.)),up*.8);} ' });
+  M.rock = std('rock', 'rock', 8, { shadowSide: THREE.DoubleSide }, { key: 'rock', ...TRIPLANAR(8) , color: 'diffuseColor.rgb*=.80+.42*fbm3(vWP*.16); { float up=smoothstep(.45,.85,vWN.y+.25*(n3(vWP*1.7)-.5)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.115,.150,.055)*(.7+.7*n3(vWP*3.)),up*.8);} ' });
   M.ground = std('ground', 'ground', 3, {}, { color: 'diffuseColor.rgb*=.75+.5*fbm3(vWP*.4);' });
   M.wax = std('wax', null, 1, { roughness: .5 });
-  M.curtain = std('curtain', 'fabric', .25, { side: THREE.DoubleSide, roughness: .9 }, { color: 'diffuseColor.rgb*=vec3(.62,.13,.12);', emissive: 'totalEmissiveRadiance+=diffuseColor.rgb*vTint.w*uRoomF*1.3;', uniforms: { uRoomF: U.uRoom }, fragPars: 'uniform float uRoomF;' });
-  M.room = std('room', null, 1, { color: 0xb98a5a, roughness: .9 }, { fragPars: 'uniform float uRoomF;', uniforms: { uRoomF: U.uRoom }, emissive: 'totalEmissiveRadiance+=vec3(1.,.40,.105)*vTint.w*uRoomF*(.62+.62*n3(vWP*1.4));' });
+  M.curtain = std('curtain', 'fabric', .25, { side: THREE.DoubleSide, roughness: .9 }, { color: 'diffuseColor.rgb*=vec3(.34,.060,.055);', emissive: 'totalEmissiveRadiance+=diffuseColor.rgb*vTint.w*uRoomF*1.3;', uniforms: { uRoomF: U.uRoom }, fragPars: 'uniform float uRoomF;' });
+  M.room = std('room', null, 1, { color: 0x5a3a1c, roughness: .9, envMapIntensity: .2 }, { fragPars: 'uniform float uRoomF;', uniforms: { uRoomF: U.uRoom }, emissive: 'totalEmissiveRadiance+=vec3(1.,.40,.105)*vTint.w*uRoomF*(.62+.62*n3(vWP*1.4));' });
   // leaded castle glazing: diamond quarries held in lead cames
   M.wglass = patch(new THREE.MeshPhysicalMaterial({ name: 'wglass', color: 0x9fb4bd, roughness: .10, metalness: 0, transparent: true, opacity: .34, depthWrite: true, envMapIntensity: 1.5 }), {
-    baked: true, key: 'wglass', color: `vec2 q=vec2(vUvW.x+vUvW.y*.62,vUvW.x-vUvW.y*.62)/.15; vec2 cell=floor(q), fq=abs(fract(q)-.5); float came=smoothstep(.435,.47,max(fq.x,fq.y)); float cid=h31(vec3(cell,3.)); diffuseColor.rgb*=.75+.5*cid; diffuseColor=mix(diffuseColor,vec4(.045,.047,.055,1.),came);`,
+    baked: true, key: 'wglass', color: `diffuseColor.rgb*=.07; vec2 q=vec2(vUvW.x+vUvW.y*.62,vUvW.x-vUvW.y*.62)/.15; vec2 cell=floor(q), fq=abs(fract(q)-.5); float came=smoothstep(.435,.47,max(fq.x,fq.y)); float cid=h31(vec3(cell,3.)); diffuseColor.rgb*=.75+.5*cid; diffuseColor=mix(diffuseColor,vec4(.045,.047,.055,1.),came);`,
     rough: 'roughnessFactor=mix(roughnessFactor+.10*cid,.55,came);', normal: 'normal=normalize(normal+.055*vec3(cid-.5,h31(vec3(cell,7.))-.5,0.)*(1.-came));', vertPars: 'varying vec2 vUvW;', vert: 'vUvW=uv;', fragPars: 'varying vec2 vUvW;',
   });
   M.stained = patch(new THREE.MeshPhysicalMaterial({ name: 'stained', color: 0xffffff, roughness: .18, transparent: true, opacity: .82, envMapIntensity: 1.2 }), {
@@ -176,7 +176,7 @@ vec4 tp2(sampler2D t){ vec3 w=tpW(), q=vWP/${(s * .31).toFixed(2)}; return textu
 
 /** Hand-made sheet glass: refracts through the scene buffer, thin film of condensation along the putty lines. */
 export function glass(tex) {
-  const m = new THREE.MeshPhysicalMaterial({ name: 'glass', color: 0xffffff, roughness: .045, metalness: 0, transmission: 1, ior: 1.5, thickness: .10, attenuationColor: new THREE.Color(.78, .93, .87), attenuationDistance: .9, specularIntensity: 1, envMapIntensity: 1.25, normalMap: tex.glass_n, normalScale: new THREE.Vector2(.55, .55) });
+  const m = new THREE.MeshPhysicalMaterial({ name: 'glass', color: 0xffffff, roughness: .045, metalness: 0, transmission: 1, ior: 1.5, thickness: .10, attenuationColor: new THREE.Color(.84, .95, .93), attenuationDistance: 1.4, specularIntensity: 1, envMapIntensity: 1.25, normalMap: tex.glass_n, normalScale: new THREE.Vector2(.55, .55) });
   return patch(m, { key: 'glass', lamps: true, uniforms: { uGl: { value: tex.glass_c } }, vertPars: 'varying vec2 vUvW;', vert: 'vUvW=uv;', fragPars: 'varying vec2 vUvW; uniform sampler2D uGl; float gEdge=0.;', noTint: false,
     color: `vec2 e=min(vUvW,1.-vUvW); vec3 gl=texture2D(uGl,vUvW*.5+vTint.w*vec2(7.,3.)).rgb; float ed=smoothstep(.16,.0,min(e.x,e.y)); gEdge=clamp(ed*(.35+gl.b*.8)+smoothstep(.30,.0,vUvW.y)*gl.g*.55+gl.r*.06,0.,1.); diffuseColor.rgb*=mix(vec3(1.),vec3(.80,.86,.80),gEdge*.6);`,
     rough: 'roughnessFactor=clamp(roughnessFactor+gEdge*.34,.03,1.);', light: 'reflectedLight.directSpecular=min(reflectedLight.directSpecular*.16,mix(vec3(.30,.21,.13),vec3(1.6,1.2,.8),smoothstep(6.,45.,length(vViewPosition))));',

@@ -97,7 +97,14 @@ def eyes(b):
         # brows: fine hairs laid along an arch, on the skin
         n=46
         for i in range(n):
+            if i: break
             t=i/(n-1); bx=.0130+.0390*t; by=1.5045+.0068*math.sin(min(1,t*1.15)*math.pi*.60)-.0060*max(0,t-.60)/.40; p=np.array([bx,by+rng.uniform(-.0014,.0014)*(1-t*.55)*.8*min(1,.35+t*4),.12]); p=project(p,(0,0,-1)); a=.52-.85*t; d=norm(np.array([math.cos(a),math.sin(a),-.35*t])); l=.0056-.0016*t; q=np.array([p,p+d*l*.5+[0,0,.0006],p+d*l]); q[1:]=[project(v+[0,0,.02],(0,0,-1))+[0,0,.0004] for v in q[1:]]; rod(b,'lash',q*[sg,1,1],.00085,4,scale=[.7,1.1,.2],tint=(3.4,2.5,1.8))
+def brow(b):
+    for sg in (-1,1):
+        Q=[]
+        for t in np.linspace(0,1,22): Q.append(project(np.array([.0125+.0400*t,1.5035+.0074*math.sin(min(1,t*1.12)*math.pi*.60)-.0066*max(0,t-.60)/.40,.12]),(0,0,-1))+[0,0,.0003])
+        Q=np.array(Q); lock(b,Q*[sg,1,1],.0023,.0007,mat='lash',tint=(3.6,2.6,1.9),taper=(.55,1.0,1.0,.8,.5,.10),n=8,flat=np.tile([sg*.25,0.,1.],(22,1)))
+        for i in range(9): p=Q[1+i]; d=norm(np.array([.55,.75-.05*i,0.])); q=np.array([p-d*.0014,p+d*.0012,p+d*.0034]); q=np.array([project(v+[0,0,.02],(0,0,-1))+[0,0,.0006] for v in q]); rod(b,'lash',q*[sg,1,1],.00042,4,scale=[.8,1,.15],tint=(3.6,2.6,1.9))
 def project(p,d,f=None):
     f=f or head; q=np.asarray(p,float).copy(); d=np.asarray(d,float)
     for _ in range(40): v=float(f(q[None])[0]); q=q+d*v*.8
@@ -144,7 +151,7 @@ def hair(b):
             f=i/11; q=rng.uniform(-.02,.02); long_=.5+.5*math.sin(i*1.9+sg); r=onhead(np.array([.05+sg*(.02+.10*f),.80-.05*f,.62-.10*f]),.004); a1=onhead(np.array([sg*(.20+.16*f)+q,.62+.05*f,.80]),.0125-.004*f); a2=onhead(np.array([sg*(.52+.16*f),.30+.12*f+q,.80-.10*f]),.0125-.003*f); a3=onhead(np.array([sg*(.86+.04*f),-.02+.10*f+q,.52-.06*f]),.0120); tip=a3+np.array([sg*(.001+.004*long_),-.036-.030*long_,-.006-.010*f]); tip2=tip+np.array([sg*.003,-.030-.018*long_,-.004]); lock(b,catmull([r,a1,a2,a3,tip,tip2],28),.0088+.0022*rng.random(),.0040,tint=tone(),taper=(.45,1,1.05,1,.8,.42,.03))
         # long face-framing locks fall in front of the shoulders
         for j,(rx,ry,w,L) in enumerate(((.62,.60,.0115,.34),(.80,.44,.0105,.42),(.72,.52,.0085,.28),(.86,.30,.0095,.47))):
-            r=onhead(np.array([sg*rx*.75,ry,.62]),.004); p=[r,onhead(np.array([sg*.92,.22,.36]),.0125+.002*j),onhead(np.array([sg*.97,-.30,.24]),.0145+.002*j),np.array([sg*(.086+.006*j),1.40,.012-.008*j]),np.array([sg*(.100+.012*j),1.335,.022-.012*j]),np.array([sg*(.120+.012*j),1.27,.046-.018*j]),np.array([sg*(.104+.016*j),1.27-(L-.17)*.5,.082-.026*j]),np.array([sg*(.116+.014*j),1.27-(L-.17),.092-.030*j])]; q=catmull(p,40); u=np.linspace(0,1,40); q[:,0]+=sg*np.sin(u*13+j)*.0085*u; q[:,2]+=np.cos(u*13+j)*.0075*u; lock(b,q,w,.0055,tint=tone(),taper=(.40,.9,1,1.05,1.1,1.0,.65,.06))
+            r=onhead(np.array([sg*rx*.75,ry,.62]),.004); p=[r,onhead(np.array([sg*.92,.22,.36]),.0125+.002*j),onhead(np.array([sg*.97,-.30,.24]),.0145+.002*j),np.array([sg*(.084+.004*j),1.40,.018-.006*j]),np.array([sg*(.088+.006*j),1.335,.038-.010*j]),np.array([sg*(.092+.007*j),1.27,.070-.010*j]),np.array([sg*(.080+.012*j),1.27-(L-.17)*.5,.104-.008*j]),np.array([sg*(.090+.010*j),1.27-(L-.17),.112-.010*j])]; q=catmull(p,40); u=np.linspace(0,1,40); q[:,0]+=sg*np.sin(u*13+j)*.0085*u; q[:,2]+=np.cos(u*13+j)*.0075*u; lock(b,q,w,.0055,tint=tone(),taper=(.40,.9,1,1.05,1.1,1.0,.65,.06))
     # crown braid: three real strands crossing, pinned from ear to ear behind the tiara
     A=np.linspace(-1.42,1.42,150); 
     for k in range(3):
@@ -233,7 +240,7 @@ def wand(b,hold,d):
 def headcut(p): m=mir(p); d=body(p); return smax(d,-smax(np.maximum(almond(m),EY[2]+.002-p[...,2]),np.linalg.norm(m-EY,axis=-1)-(ER+.010),.001),.0009)
 def skin_part(i):
     if i==0: return mesh(headcut,(-.092,1.3350,-.125),(.092,1.640,.120),.00125,52000)
-    if i==1: return mesh(lambda p: np.maximum(smin(body(p),smin(armL(p),armR(p),.001),.03),p[...,1]-1.3362),(-.21,1.095,-.115),(.21,1.340,.10),.0024,17000)
+    if i==1: return mesh(lambda p: smin(body(p),smin(armL(p),armR(p),.001),.03),(-.21,1.095,-.115),(.21,1.340,.10),.0024,17000)
     if i==2: return mesh(armL,(.10,.76,-.10),(.52,1.30,.24),.0021,20000)
     return mesh(armR,(-.31,.99,-.09),(-.09,1.30,.42),.0021,20000)
 
@@ -248,7 +255,7 @@ def main(out):
     with mp.get_context('fork').Pool(4) as pool: (head_,should_,la,ra)=pool.map(skin_part,range(4),chunksize=1)
     for (V,F,N),B_ in ((head_,b),(should_,b),(la,b),(ra,arm_b)): add_mesh(B_,'skin',V,F,N,skin_color(V))
     print('skin',round(time.time()-t0,1))
-    eyes(b); hair(b); tiara(b); gown(b); hold=WRR+PDR*.062+PNR*.017; sd=np.cross(PDR,PNR); tip=wand(arm_b,hold,norm(np.array([.10,.93,.36]))); print('dressed',round(time.time()-t0,1))
+    eyes(b); brow(b); hair(b); tiara(b); gown(b); hold=WRR+PDR*.062+PNR*.017; sd=np.cross(PDR,PNR); tip=wand(arm_b,hold,norm(np.array([.10,.93,.36]))); print('dressed',round(time.time()-t0,1))
     def fin(B):
         o={}
         for m in set(B.parts)|set(B.ready):

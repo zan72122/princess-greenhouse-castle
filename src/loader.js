@@ -1,9 +1,11 @@
 import * as THREE from 'three';
+import { MeshoptDecoder as D } from 'meshoptimizer/meshopt_decoder.module.js';
+export const inflate = async b => { await D.ready; return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); };
 const T = { uint16: Uint16Array, int16: Int16Array, int8: Int8Array, uint8: Uint8Array, uint32: Uint32Array };
 /** Rebuilds quantised buffers into BufferGeometries. Position w carries the free scalar aW. */
 export function buildGeometry(e, buf) {
   const g = new THREE.BufferGeometry();
-  const arr = k => { const a = e.a[k]; return new T[a.t](buf, a.off, a.len / T[a.t].BYTES_PER_ELEMENT); };
+  const arr = k => { const a = e.a[k], o = new Uint8Array(a.count * a.st), s = new Uint8Array(buf, a.off, a.len); if (k === 'idx') D.decodeIndexBuffer(o, a.count, 4, s); else D.decodeVertexBuffer(o, a.count, a.st, s); return new T[a.t](o.buffer); };
   const q = arr('pos'), n = e.nv, P = new Float32Array(n * 3), W = new Uint8Array(n), s = e.s / 65535;
   for (let i = 0; i < n; i++) { P[i*3] = e.o[0] + q[i*4]*s; P[i*3+1] = e.o[1] + q[i*4+1]*s; P[i*3+2] = e.o[2] + q[i*4+2]*s; W[i] = q[i*4+3] >> 8; }
   g.setAttribute('position', new THREE.BufferAttribute(P, 3));
