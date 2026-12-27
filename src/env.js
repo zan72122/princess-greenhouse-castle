@@ -50,7 +50,7 @@ export function cloudSea(quality) {
     vertexShader: /* glsl */`${CLOUD_FN} varying vec3 vW; uniform float uDrop; void main(){ vec3 p=position; float r=length(p.xz-vec2(0.,4.)); p.y=${CLOUD_Y.toFixed(1)}+cloudH(p.xz)-r*r*.0000042; vW=p; p.y-=uDrop*(1.-smoothstep(600.,860.,distance(cameraPosition,p))); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
     fragmentShader: /* glsl */`${COMMON}${SKY}${CLOUD_FN} varying vec3 vW;
     vec2 grad(vec2 x){ float r=length(x-vec2(0.,4.)); vec2 a=(texture2D(uHeight,x*S1+dr1(),2.6).gb*.62+texture2D(uHeight,x*S1+dr1()).gb*.38)*S1*amp1(r), b=texture2D(uHeight,x*S2+dr2()+.31).gb*S2*52.*smoothstep(60.,380.,r); float k=exp(-distance(cameraPosition,vW)*.004); vec2 c=texture2D(uHeight,x*S1*4.7+dr1()*2.).gb*S1*4.7*.9*k; return a+b+c; }
-    void main(){ vec2 x=vW.xz; vec2 g=grad(x); vec3 n=normalize(vec3(-g.x,1.,-g.y)); vec3 V=normalize(cameraPosition-vW); float dist=distance(cameraPosition,vW);
+    void main(){ vec2 x=vW.xz; vec2 g=grad(x); vec3 n=normalize(vec3(-g.x,1.,-g.y)); vec3 V=normalize(cameraPosition-vW); float dist=distance(cameraPosition,vW); n=normalize(mix(n,vec3(0.,1.,0.),.70*smoothstep(420.,900.,dist)));
       vec2 sd=normalize(uSun.xz); float sl=uSun.y/length(uSun.xz); float h0=vW.y-(${CLOUD_Y.toFixed(1)})+dot(vW.xz,vW.xz)*.0000042, sh=1.; float s=2.2;
       for(int i=0;i<9;i++){ float hh=cloudH(x+sd*s); sh=min(sh,1.-smoothstep(-1.2,3.2+s*.10,hh-(h0+s*sl))); s*=1.55; }
       float nl=dot(n,uSun), wrap=clamp((nl+.42)/1.42,0.,1.); wrap*=wrap; float h=clamp((h0)/16.,0.,1.3);

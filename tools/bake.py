@@ -30,7 +30,7 @@ def scene(P,F): s=rs.EmbreeScene(); TriangleMesh(s,P[F].astype(np.float32)); ret
 def occl(s,o,d,far): return s.run(o.astype(np.float32),d.astype(np.float32),dists=far.astype(np.float32),query='OCCLUDED')
 G={}
 def gather(job):
-    a,b,seed=job; P,N,F=G['P'],G['N'],G['F']; s=G['s']; rng=np.random.default_rng(seed); n=N[a:b]; o=P[a:b]+n*.012; m=b-a; d=hemi(n,NR,rng); O=np.repeat(o,NR,0); D=d.reshape(-1,3)
+    a,b,seed=job; P,N,F=G['src'][0],G['src'][1],G['F']; s=G['s']; rng=np.random.default_rng(seed); n=N[a:b]; o=P[a:b]+n*.012; m=b-a; d=hemi(n,NR,rng); O=np.repeat(o,NR,0); D=d.reshape(-1,3)
     r=s.run(O.astype(np.float32),D.astype(np.float32),query='INTERSECT',output=True); t=r['primID']; hit=t>=0; sk=np.zeros((m*NR,3)); sk[~hit]=sky(D[~hit]); 
     fn=G['FN'][t[hit]]; back=(fn*D[hit]).sum(1)>0.02; tf=np.where(hit,r['tfar'],1e9); vis=(~hit)|(tf>14)
     # vertex buried inside another solid sees back faces: weight those rays out instead of going black
@@ -59,12 +59,20 @@ def main():
     cen,_=kmeans2(fl,14,seed=3,minit='++'); nfl=len(cen)+len(big)
     star=[(c+np.array([0,.22,0]),.25) for c in cen]+[(c+np.array([0,.05,0]),.16) for c in big]
     gate=[np.array(g) for g in meta['gate_lanterns']]
-    G.update(P=P,N=N,F=F,FN=FN,leafy=lf[F[:,0]],lights=lights+star+[(g,.05) for g in gate]); G['s']=scene(P,F); print('scene',n,'verts',round(time.time()-t0,1),flush=True)
+    G.update(P=P,N=N,F=F,FN=FN,leafy=lf[F[:,0]],lights=lights+star+[(g,.05) for g in gate]); G['s']=scene(P,F); G['src']=(P,N); print('scene',n,'verts',round(time.time()-t0,1),flush=True)
     step=6000; jobs=[(i,min(n,i+step),i) for i in range(0,n,step)]
     with mp.get_context('fork').Pool(4) as pool: R=pool.map(gather,jobs,chunksize=1)
-    print('traced',round(time.time()-t0,1),flush=True)
     sky_i=np.concatenate([r[0] for r in R]); ao=np.concatenate([r[1] for r in R]); vi=np.concatenate([r[2] for r in R]); sunE=np.concatenate([r[4] for r in R]); sv=np.concatenate([r[3] for r in R]); Ld=np.concatenate([r[5] for r in R]); near=np.concatenate([r[6] for r in R]); wn=np.concatenate([r[7] for r in R])
     from scipy.sparse import csr_matrix
+    # a corner buried in a neighbouring solid sees nothing: look again from a point well inside its own faces
+    bu=np.flatnonzero((wn<.35*NR)&~lf); ce=C.mean(1); cn=np.zeros(n); sm=np.zeros((n,3)); [np.add.at(cn,F[:,k],1) for k in range(3)]; [np.add.at(sm,F[:,k],ce) for k in range(3)]; cc=sm/np.maximum(cn,1)[:,None]
+    for pull in (.45,.95):
+        Q=P[bu]+(cc[bu]-P[bu])*pull; G['src']=(Q,N[bu]); jobs=[(i,min(len(bu),i+step),i+7) for i in range(0,len(bu),step)]
+        with mp.get_context('fork').Pool(4) as pool: R=pool.map(gather,jobs,chunksize=1)
+        q=[np.concatenate([r[k] for r in R]) for k in range(8)]; better=q[7]>wn[bu]; ix=bu[better]
+        for X,k in ((sky_i,0),(ao,1),(vi,2),(sv,3),(sunE,4),(Ld,5),(near,6),(wn,7)): X[ix]=q[k][better]
+        bu=np.flatnonzero((wn<.35*NR)&~lf)
+    print('traced',round(time.time()-t0,1),'still buried',len(bu),flush=True)
     ok=vi>=0; rows=np.repeat(np.arange(n),NR)[ok.reshape(-1)]; M=csr_matrix((np.ones(len(rows),np.float32)/wn[rows],(rows,vi.reshape(-1)[ok.reshape(-1)])),shape=(n,n))
     lum=A@np.array([.3,.6,.1])
     # corners sunk into a neighbouring solid saw nothing: they borrow the light of the open vertices around them

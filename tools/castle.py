@@ -440,6 +440,9 @@ def build(b):
         if k=='C': ws+=[(out+math.pi+s,yt-2.4,.55,1.6,'gothic') for s in (-.55,.55)]
         tower(b,c,r,G0,yt,rh,ws,seed=ord(k),courses=(-12.0,-8.0,-3.6,.35),door=(out+math.pi,.0,.95,2.05) if k!='C' else (out+math.pi,.0,.95,2.05))
     keep(b,[R(v[0]) for v in TOWERS.values()])
+    for (a,d,r,yt,rh) in TOWERS.values():                                                                    # each stair tower is bonded to the drum by a solid web of masonry
+        c=V(math.sin(R(a)),0,math.cos(R(a))); t=np.cross((0,1,0),c); q0,q1=RK-.6,d; hw=.74*r
+        for sg in (-1,1): Wb=flat_map(c*(q0+q1)/2+t*sg*hw,c*sg*-1 if np.dot(np.cross(c*sg*-1,(0,1,0)),t*sg)>0 else c*sg); wall(b,'ashlar',Wb,-(q1-q0)/2,(q1-q0)/2,G0-.2,-1.0,du=.3,dy=.8)
     gaps=[(R(a),math.asin(r/RT)+.035) for (a,d,r,yt,rh) in TOWERS.values()]
     piers=terrace(b,gaps); hall(b); gz=ward(b)
     # side wing on the right with its own slated roof

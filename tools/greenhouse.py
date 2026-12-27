@@ -370,7 +370,7 @@ def terrace_props(b,FL,piers):
     for a in (math.radians(17),math.radians(-17)):                                                            # clipped trees in square tubs beside the door
         c=polar(a,8.9); 
         for (dx,dz,wx,wz) in ((0,.265,.56,.03),(0,-.265,.56,.03),(.265,0,.03,.50),(-.265,0,.03,.50)):                # open box: four boarded sides, soil a hand below the rim
-            for q in range(3): P,F,_=box(c+[dx,.095+.15*q,dz],(wx,.144,wz),.006); b.add('oak',P,F,tint=np.array((.85,.95,1.0))*rng.uniform(.82,1.06))
+            for q in range(3): P,F,_=box(c+[dx,.095+.15*q,dz],(wx,.144,wz),.006); b.add('oak',P,F,tint=np.array((1.15,1.2,1.2))*rng.uniform(.82,1.06),tess=.14)
         P,F,_=box(c+[0,.05,0],(.50,.04,.50),0); b.add('oak',P,F)
         for (dx,dz) in ((-1,-1),(1,-1),(-1,1),(1,1)): P,F,U=lathe([(.045,0),(.045,.50),(.06,.53),(.05,.60),(0,.64)],8); b.add('gold',P+c+[dx*.28,.0,dz*.28],F,U)
         P=c+np.array([(x*.125,.395+.02*math.cos(x*.8)*math.cos(z*.8),z*.125) for z in range(-2,3) for x in range(-2,3)]); F=grid_faces(5,5); n1=np.cross(P[F[0][1]]-P[F[0][0]],P[F[0][2]]-P[F[0][0]]); b.add('soil',P,F if n1[1]>0 else F[:,::-1],None); rod(b,'bark',[c+[0,.4,0],c+[.02,.9,0],c+[0,1.25,.01]],.032,8)
