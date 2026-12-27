@@ -28,7 +28,8 @@ export class Post {
     this.blur = mk(/* glsl */`varying vec2 vUv; uniform sampler2D tA,tS,tD; uniform vec2 uDir; uniform float uN,uF; float lz(vec2 u){ float d=textureLod(tD,u,0.).x; return uN*uF/(uF-d*(uF-uN)); }
       void main(){ float z=lz(vUv),w=0.; vec2 s=vec2(0.); for(int i=-2;i<2;i++){ vec2 u=vUv+uDir*float(i); float k=exp(-max(0.,abs(lz(u)-z)-z*.012)/(z*.02+.03))+1e-4; s+=vec2(textureLod(tA,u,0.).r,textureLod(tS,u,0.).r)*k; w+=k; } gl_FragColor=vec4(s/w,0.,1.); }`, { tA: v(null), tS: v(null), tD: v(null), uDir: v(new THREE.Vector2()), uN: v(.1), uF: v(3000) });
     this.blur2 = mk(this.blur.fragmentShader.replace('textureLod(tS,u,0.).r', 'textureLod(tA,u,0.).g'), { ...THREE.UniformsUtils.clone(this.blur.uniforms) });
-    if (q.level > 1) this.vol = mk(/* glsl */`precision highp sampler3D; varying vec2 vUv; uniform sampler2D tD; uniform sampler3D tN; uniform mat4 uPI,uCW; uniform vec3 uCam; ${COMMON}${SKY}${CLOUD_FN}
+    const lo = q.level < 2, NS = lo ? 46 : 72, SK = lo ? 1.55 : 1; this.vd = lo ? 3 : 2;                                  // every device gets the same cloud; light ones march coarser at a third of the resolution
+    this.vol = mk(/* glsl */`precision highp sampler3D; varying vec2 vUv; uniform sampler2D tD; uniform sampler3D tN; uniform mat4 uPI,uCW; uniform vec3 uCam; ${COMMON}${SKY}${CLOUD_FN}
       const float CY=${CLOUD_Y.toFixed(1)};
       float topY(vec2 x){ return CY+cloudH(x)-dot(x,x)*.0000042; }
       float depthIn(vec3 p,float top,float far){ vec3 q=p*vec3(.030,.040,.030)+vec3(uTime*.0016,0.,uTime*.0007); float a=texture(tN,q).r; float b=texture(tN,q*3.3+.37).g; return top-p.y+(a-.40)*9.5*(1.-far*.5)+(b-.36)*3.4*(1.-far); }
@@ -36,9 +37,9 @@ export class Post {
         float ceilY=CY+30.+clamp(L*.09,0.,44.); float t=0.; if(uCam.y>ceilY){ if(v.y>-.002) return; t=(ceilY-uCam.y)/v.y; } if(t>L) return;
         vec2 g3=mod(floor(gl_FragCoord.xy),3.); float j=(mod(g3.x*4.+g3.y*7.,9.)+.5)/9.;
         bool on=false; float T=1.; vec3 C=vec3(0.); float mu=dot(v,uSun); float ph=.62+.95*pow(max(0.,mu),3.)+1.5*pow(max(0.,mu),18.); vec2 sd=normalize(uSun.xz); float sl=uSun.y/length(uSun.xz); vec3 sun=${SUNCOL}; float az=dot(normalize(v.xz+1e-4),sd)*.5+.5;
-        float st=1.2+t*.008; t+=st*j;
-        for(int i=0;i<72;i++){ if(t>L||T<.02) break; vec3 p=uCam+v*t; float top=topY(p.xz); float gap=p.y-top; if(gap>6.5){ on=false; t+=max(st,(gap-6.)*.55/max(.25,abs(v.y)+.18)); continue; }
-          if(!on){ on=true; st=.95+t*.0085; t+=st*j; p=uCam+v*t; top=topY(p.xz); } float far=smoothstep(260.,900.,t); float d=depthIn(p,top,far); st=(.95+t*.0085+max(0.,t-300.)*.012)*(d<-1.5?1.35:1.);
+        float st=(1.2+t*.008)*${SK.toFixed(2)}; t+=st*j;
+        for(int i=0;i<${NS};i++){ if(t>L||T<.02) break; vec3 p=uCam+v*t; float top=topY(p.xz); float gap=p.y-top; if(gap>6.5){ on=false; t+=max(st,(gap-6.)*.55/max(.25,abs(v.y)+.18)); continue; }
+          if(!on){ on=true; st=(.95+t*.0085)*${SK.toFixed(2)}; t+=st*j; p=uCam+v*t; top=topY(p.xz); } float far=smoothstep(260.,900.,t); float d=depthIn(p,top,far); st=${SK.toFixed(2)}*(.95+t*.0085+max(0.,t-300.)*.012)*(d<-1.5?1.35:1.);
           if(d>0.){ float dn=min(1.,d*.30)*(1.-smoothstep(700.,890.,t)); float s1=max(0.,depthIn(p+uSun*2.6,topY(p.xz+uSun.xz*2.6),far)), s2=max(0.,depthIn(p+uSun*8.,topY(p.xz+uSun.xz*8.),far)); float occ=min(s1,6.)*.24+min(s2,9.)*.17; float hz=1.,s=17.; for(int k=0;k<4;k++){ hz=min(hz,1.-smoothstep(-2.5,6.5+s*.12,topY(p.xz+sd*s)-(p.y+s*sl))); s*=1.9; }
             float sunT=(.74*exp(-occ)+.26*exp(-occ*.24))*mix(.10,1.,hz); float up=exp(-d*.17), hgt=clamp((p.y-CY)/24.,0.,1.2);
             vec3 amb=mix(vec3(.070,.066,.185),vec3(.285,.225,.43),up)*(.55+.55*hgt)+vec3(.24,.085,.075)*az*az*up*(.35+.65*hgt);
@@ -52,7 +53,7 @@ export class Post {
           float y0=${(CLOUD_Y + 7).toFixed(1)}, H=5.5; float a0=exp(-clamp((uCam.y-y0)/H,-4.,30.)), a1=exp(-clamp((w.y-y0)/H,-4.,30.)); float dy=w.y-uCam.y; float hf=abs(dy)>.05?H*abs(a0-a1)/abs(dy):a0; float od=L*(.00042+.030*hf);
           vec3 fd=normalize(vec3(v.x,.03+max(v.y,0.),v.z)); vec3 fc=skyClear(fd,0.)*.92; float f=1.-exp(-od); col=mix(col,fc,f); }
         float mu=max(0.,dot(v,uSun)); float ph=.35+1.9*pow(mu,5.); col+=${SUNCOL}*as.y*.00020*ph;
-        if(uVol>.5){ float z=lz(d); vec4 s=vec4(0.); float ws=0.; vec2 b=(floor(vUv/uHp)+.5)*uHp; for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 u=b+vec2(x,y)*uHp; float zz=lz(textureLod(tD,u,0.).x); float k=exp(-min(12.,abs(zz-z)/(z*.03+.05)))+1e-5; s+=textureLod(tV,u,0.)*k; ws+=k; } s/=ws; col=col*(1.-s.a)+s.rgb+vec3(1.,.92,.88)*min(max(0.,c.a-1.),4.)*s.a; }
+        if(uVol>.5){ float z=lz(d); vec4 s=vec4(0.); float ws=0.; vec2 b=(floor(vUv/uHp)+.5)*uHp; for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 u=b+vec2(x,y)*uHp; float zz=lz(textureLod(tD,u,0.).x); vec2 dq=(vUv-u)/uHp; float k=exp(-min(12.,abs(zz-z)/(z*.03+.05))-dot(dq,dq)*.62)+1e-6; s+=textureLod(tV,u,0.)*k; ws+=k; } s/=ws; col=col*(1.-s.a)+s.rgb+vec3(1.,.92,.88)*min(max(0.,c.a-1.),4.)*s.a; }
         gl_FragColor=vec4(col,1.); }`, { tV: v(null), uHp: v(new THREE.Vector2()), uVol: v(0), uN: v(.1), uF: v(3000), tC: v(null), tA: v(null), tD: v(null), uPI: v(new THREE.Matrix4()), uCW: v(new THREE.Matrix4()), uCam: v(new THREE.Vector3()), uAO: v(1), uSun: ENV.uSun });
     this.down = mk(/* glsl */`varying vec2 vUv; uniform sampler2D t; uniform vec2 px; uniform float uFirst; vec3 s(vec2 o){ vec3 c=texture2D(t,vUv+o*px).rgb; if(uFirst>.5){ float l=max(c.r,max(c.g,c.b)); c*=max(0.,l-1.15)/max(l,1e-4); c=c/(1.+l*.16);} return c; }
       void main(){ vec3 c=s(vec2(0.))*.125+(s(vec2(-2,2))+s(vec2(2,2))+s(vec2(-2,-2))+s(vec2(2,-2)))*.03125+(s(vec2(0,2))+s(vec2(-2,0))+s(vec2(2,0))+s(vec2(0,-2)))*.0625+(s(vec2(-1,1))+s(vec2(1,1))+s(vec2(-1,-1))+s(vec2(1,-1)))*.125; gl_FragColor=vec4(c,1.); }`, { t: v(null), px: v(new THREE.Vector2()), uFirst: v(0) });
@@ -71,7 +72,7 @@ export class Post {
     this.w = w; this.h = h; const H = THREE.HalfFloatType, o = { type: H, depthBuffer: false };
     this.rt = new THREE.WebGLRenderTarget(w, h, { type: H, samples: this.q.msaa, depthTexture: new THREE.DepthTexture(w, h, THREE.UnsignedIntType) });
     this.c = new THREE.WebGLRenderTarget(w, h, o); const hw = Math.ceil(w / this.q.aoDiv), hh = Math.ceil(h / this.q.aoDiv);
-    this.a = new THREE.WebGLRenderTarget(hw, hh, o); this.a2 = new THREE.WebGLRenderTarget(hw, hh, o); this.s = new THREE.WebGLRenderTarget(hw, hh, o); if (this.vol) this.v = new THREE.WebGLRenderTarget(hw, hh, o);
+    this.a = new THREE.WebGLRenderTarget(hw, hh, o); this.a2 = new THREE.WebGLRenderTarget(hw, hh, o); this.s = new THREE.WebGLRenderTarget(hw, hh, o); this.v = new THREE.WebGLRenderTarget(Math.ceil(w / this.vd), Math.ceil(h / this.vd), o);
     this.mips = []; let mw = w, mh = h; for (let i = 0; i < 7 && Math.min(mw, mh) > 12; i++) { mw = Math.max(2, mw >> 1); mh = Math.max(2, mh >> 1); this.mips.push(new THREE.WebGLRenderTarget(mw, mh, o)); }
   }
   pass(m, t, clear = true) { this.quad.material = m; this.r.setRenderTarget(t); const a = this.r.autoClear; this.r.autoClear = clear; this.r.render(this.sc, this.cam); this.r.autoClear = a; }
@@ -83,7 +84,7 @@ export class Post {
     u(this.blur, { tA: this.a.texture, tS: this.s.texture, tD: D, uDir: new THREE.Vector2(hp.x, 0), uN: cam.near, uF: cam.far }); this.pass(this.blur, this.a2);
     u(this.blur2, { tA: this.a2.texture, tD: D, uDir: new THREE.Vector2(0, hp.y), uN: cam.near, uF: cam.far }); this.pass(this.blur2, this.a);
     if (this.vol) { u(this.vol, { tD: D, uPI: PI, uCW: CW, uCam: cam.position }); this.pass(this.vol, this.v); }
-    u(this.comp, { tV: this.vol ? this.v.texture : null, uVol: this.vol ? 1 : 0, uHp: hp, uN: cam.near, uF: cam.far, tC: this.rt.texture, tA: this.a.texture, tD: D, uPI: PI, uCW: CW, uCam: cam.position }); this.pass(this.comp, this.c);
+    u(this.comp, { tV: this.vol ? this.v.texture : null, uVol: this.vol ? 1 : 0, uHp: new THREE.Vector2(1 / this.v.width, 1 / this.v.height), uN: cam.near, uF: cam.far, tC: this.rt.texture, tA: this.a.texture, tD: D, uPI: PI, uCW: CW, uCam: cam.position }); this.pass(this.comp, this.c);
     let src = this.c; this.mips.forEach((m, i) => { u(this.down, { t: src.texture, px: new THREE.Vector2(1 / src.width, 1 / src.height), uFirst: i ? 0 : 1 }); this.pass(this.down, m); src = m; });
     for (let i = this.mips.length - 1; i > 0; i--) { const m = this.mips[i]; u(this.up, { t: m.texture, px: new THREE.Vector2(1 / m.width, 1 / m.height), k: .82 }); this.pass(this.up, this.mips[i - 1], false); }
     u(this.fin, { tC: this.c.texture, tB: this.mips[0].texture, uT: time % 10 }); this.pass(this.fin, out); r.setRenderTarget(null);

@@ -46,7 +46,7 @@ export function cloudSea(quality) {
   for (let j = 0; j <= nR; j++) { const r = 9 * Math.pow(2300 / 9, Math.pow(j / nR, .92)); for (let i = 0; i < nA; i++) { const a = (i + (j % 2) * .5) / nA * Math.PI * 2; P.push(Math.sin(a) * r, 0, 4 + Math.cos(a) * r); } }
   for (let j = 0; j < nR; j++) for (let i = 0; i < nA; i++) { const a = j * nA + i, b = j * nA + (i + 1) % nA, c = a + nA, d = b + nA; I.push(a, c, b, b, c, d); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 3000);
-  const m = new THREE.ShaderMaterial({ name: 'cloudsea', uniforms: { ...ENV, uDrop: { value: quality > 1 ? 5.5 : 0 } }, toneMapped: false,
+  const m = new THREE.ShaderMaterial({ name: 'cloudsea', uniforms: { ...ENV, uDrop: { value: 5.5 } }, toneMapped: false,
     vertexShader: /* glsl */`${CLOUD_FN} varying vec3 vW; uniform float uDrop; void main(){ vec3 p=position; float r=length(p.xz-vec2(0.,4.)); p.y=${CLOUD_Y.toFixed(1)}+cloudH(p.xz)-r*r*.0000042; vW=p; p.y-=uDrop*(1.-smoothstep(600.,860.,distance(cameraPosition,p))); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
     fragmentShader: /* glsl */`${COMMON}${SKY}${CLOUD_FN} varying vec3 vW;
     vec2 grad(vec2 x){ float r=length(x-vec2(0.,4.)); vec2 a=(texture2D(uHeight,x*S1+dr1(),2.6).gb*.62+texture2D(uHeight,x*S1+dr1()).gb*.38)*S1*amp1(r), b=texture2D(uHeight,x*S2+dr2()+.31).gb*S2*52.*smoothstep(60.,380.,r); float k=exp(-distance(cameraPosition,vW)*.004); vec2 c=texture2D(uHeight,x*S1*4.7+dr1()*2.).gb*S1*4.7*.9*k; return a+b+c; }
