@@ -97,9 +97,10 @@ def rock():
     n=2048; S=8.0; x,y=grid(n); f=fbm(x,y,4,4,8,155); w=fbm(x,y,2,2,5,151)*.055; g=fbm(x,y,70,70,4,156); m2=fbm(x,y,14,20,6,159)
     Y=(y+w+.012*fbm(x,y,9,5,4,150))%1; cuts=np.sort(np.r_[0,np.random.default_rng(154).uniform(.02,.98,15),1]); k=np.clip(np.searchsorted(cuts,Y,side='right')-1,0,15); t=(Y-cuts[k])/(cuts[k+1]-cuts[k]); th=(cuts[k+1]-cuts[k])*S; bed=np.random.default_rng(3).random(16)[k]
     face=np.clip(t/.10,0,1)*np.clip((1-t)/.28,0,1)**.5; rid=1-np.abs(fbm(x,y,7,6,6,160))*2.4; rid=np.clip(rid,0,1)**2
-    jd=np.abs(fbm(x,y,9,2,4,161)+.35*fbm(x,y,3,3,3,162)); jt=ss(.030,.0,jd)*ss(-.05,.25,fbm(x,y,3,3,3,163)); pit=ss(.16,.02,wor(x,y,70,70,164)[0])*ss(.05,.4,f)
-    h=face*np.minimum(th,.55)*.16*(.6+.8*bed)+f*.12+m2*.040+rid*.020+g*.010-jt*.045-pit*.008
-    mo=ss(.12,.5,fbm(x,y,9,9,5,158)); fe=ss(.1,.5,fbm(x,y,3,12,5,165)); L=.60+f*.10+(bed-.5)*.09+m2*.09+g*.06-(1-face)*.05-jt*.12-pit*.05; save('rock',oklch(L,.026+fe*.030+mo*.010,60+(bed-.5)*26-fe*12+mo*38),h,S,.86+g*.08,ns=.95)
+    R=np.random.default_rng(161); cn=np.clip(np.round(8/np.maximum(np.diff(cuts)*S*R.uniform(1.3,2.6,16),.6)),3,11)[k]; ju=(x+.010*fbm(x,y,5,9,4,162)+.022*(t-.5)*(R.random(16)[k]-.5))*cn+R.random(16)[k]+.32*fbm(x,y,4,3,2,166); jd=np.abs(ju%1-.5)/cn*S      # upright joints, each bed broken at its own spacing
+    jt=ss(.050,.006,jd)*ss(-.10,.22,fbm(x,y,6,5,3,163)); pit=ss(.16,.02,wor(x,y,70,70,164)[0])*ss(.05,.4,f)
+    h=face*np.minimum(th,.55)*.16*(.6+.8*bed)+f*.12+m2*.040+rid*.007+g*.010-jt*.045-pit*.008
+    mo=ss(.12,.5,fbm(x,y,9,9,5,158)); fe=ss(.1,.5,fbm(x,y,3,12,5,165)); L=.60+f*.10+(bed-.5)*.09+m2*.09+g*.06-(1-face)*.05-jt*.08-pit*.05; save('rock',oklch(L,.026+fe*.030+mo*.010,60+(bed-.5)*26-fe*12+mo*38),h,S,.86+g*.08,ns=.95)
 def ground():
     n=1024; S=3.0; x,y=grid(n); f=fbm(x,y,4,4,6,161); g=fbm(x,y,90,90,3,162); bl=fbm(x,y,120,40,3,163); d1,_,c=wor(x,y,44,44,164); gr=ss(-.25,.2,f); pb=(c>.86)&(d1<.36); L=(.50+bl*.13+g*.06)*gr+(.52+g*.08)*(1-gr); C=.075*gr+.036*(1-gr); H=(122+f*14)*gr+66*(1-gr); L=np.where(pb&(gr<.6),.68,L); C=np.where(pb&(gr<.6),.02,C); h=gr*(bl*.012+.01)+g*.004+pb*(1-gr)*.01; save('ground',oklch(L,C,H),h,S,.9,ns=.8)
 def glassn():

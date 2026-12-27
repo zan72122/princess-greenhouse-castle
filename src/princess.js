@@ -69,6 +69,6 @@ export class Princess {
   set(x, z, yaw, raise = 0, hy = 0, hp = 0, y = 0) { this.g.position.set(x, y, z); this.g.rotation.y = yaw; this.arm.rotation.set(-raise * .95, raise * .10, raise * -.18); P.uHead.value.set(hy, hp); this.g.updateMatrixWorld(true); }
   light() {
     const p = this.probe.sample(this.g.position.x, this.g.position.z), a = U.uLampA.value, b = U.uLampB.value, L = [a.x, a.y, a.z, a.w, b.x, b.y, b.z, b.w]; let l = 0; for (let i = 0; i < 8; i++) l += p[4 + i] * L[i]; l *= LAMP_GAIN * .45; const st = p[12] * U.uStar.value * STAR_GAIN, rm = p[13] * 1.7 * U.uRoom.value + p[14] * GATE_GAIN * U.uGate.value * .6, c = U.uLampCol.value, s = U.uStarCol.value;
-    U.uProbe.value.setRGB(p[0] + c.r * l + s.r * st + rm, p[1] + c.g * l + s.g * st + rm * .55, p[2] + c.b * l + s.b * st + rm * .24); }
+    U.uProbe.value.setRGB(p[0] + c.r * l + s.r * st + rm, p[1] + c.g * l + s.g * st + rm * .55, p[2] + c.b * l + s.b * st + rm * .24); const q = U.uProbe.value; q.multiplyScalar(1 + 1.2 * Math.exp(-(q.r + q.g + q.b) * 2)); }
   cloth(vx, vz, dt) { const c = Math.cos(-this.g.rotation.y), s = Math.sin(-this.g.rotation.y), lx = vx * c + vz * s, lz = -vx * s + vz * c, k = 1 - Math.exp(-dt * 4); this.lag.x += (-lx * .55 - this.lag.x) * k; this.lag.z += (-lz * .55 - this.lag.z) * k; P.uLag.value.copy(this.lag); P.uAct.value += (Math.min(1, Math.hypot(vx, vz)) - P.uAct.value) * k; }
 }
