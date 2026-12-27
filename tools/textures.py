@@ -44,7 +44,7 @@ def ashlar():
     n=2048; S=4.0; x,y,d,a,b=blocks(n,10,3,.42,1.0,.006,S); f=fbm(x,y,8,8,6,11); g=fbm(x,y,64,64,4,12); chip=ss(.25,.6,fbm(x,y,40,40,3,13))*.022
     e=ss(0,.030,d-chip); face=e*.016+(a-.5)*.007*e; tool=np.sin((x*np.where(b>.5,1,0)+y*np.where(b>.5,.35,1))*S*TAU*22+f*6)*.0006*(b>.25); pit=-ss(.18,.0,wor(x,y,90,90,14)[0])*ss(.1,.5,f)*.004
     h=face+f*.0045+g*.0022+(tool+pit)*e-(1-e)*.006+(1-e)*g*.003
-    L=.745+(a-.5)*.13+f*.07+g*.035; C=.040+(b-.5)*.030+f*.008; H=74+(a*7%1-.5)*34+f*10
+    L=.735+(a-.5)*.22+f*.08+g*.045; C=.042+(b-.5)*.040+f*.008; H=70+(a*7%1-.5)*46+f*12
     stain=ss(.05,.55,fbm(x,y,5,3,5,21)); L=L-stain*.07; lich=ss(.32,.5,fbm(x,y,20,20,4,22)); L=L*(1-lich*.10); C=C+lich*.012; H=H+lich*24
     m=ss(.012,-.004,d-chip); L=L*(1-m)+(.60+g*.05)*m; C=C*(1-m)+.026*m
     save('ashlar',oklch(L,C,H),h,S,.80+g*.10-a*.06+(1-e)*.1,ns=1.15)
@@ -80,25 +80,30 @@ def floor():
     L=np.choose(kind,[c[0] for c in LCH]);C=np.choose(kind,[c[1] for c in LCH]);H=np.choose(kind,[c[2] for c in LCH]); br=kind==5; L=L+(pid-.5)*.09+f*.05-vein*np.where(kind==3,-.18,.10)*(~br); C=C*(1+(pid*3%1-.5)*.3)
     j=ss(.012,.004,dist)*(~br); L=L*(1-j)+.46*j; C=C*(1-j)+.02*j; e=1-j; h=e*.0022+(pid-.5)*.0007*e+f*.0005; wear=ss(-.3,.5,fbm(x,y,7,7,4,95)); save('floor',oklch(L,C,H),h,S,np.where(br,.28,.20+wear*.18+g*.05+j*.45),metal=br*1.0,ns=1.0,q=92)
 def soil():
-    n=1024; S=1.0; x,y=grid(n); d1,d2,c=wor(x,y,34,34,101); e1,_,c2=wor(x,y,110,110,102); f=fbm(x,y,6,6,5,103); h=(1-d1)*.012*(c>.3)+(1-e1)*.004+f*.008; pe=(c>.93)&(d1<.38); L=.36+f*.07+(c2-.5)*.10-(d1>.6)*.03+pe*.30; save('soil',oklch(L,.038-pe*.02,54+c2*16),h,S,.93-pe*.25,ns=.9)
+    n=1024; S=1.0; x,y=grid(n); d1,d2,c=wor(x,y,34,34,101); e1,_,c2=wor(x,y,110,110,102); f=fbm(x,y,6,6,5,103); h=(1-d1)*.012*(c>.3)+(1-e1)*.004+f*.008; pe=(c>.975)&(d1<.30); L=.36+f*.07+(c2-.5)*.10-(d1>.6)*.03+pe*.16; save('soil',oklch(L,.038-pe*.02,54+c2*16),h,S,.93-pe*.25,ns=.9)
 def leaf():
     n=1024; x,y=grid(n); u=np.abs(x-.5)*2; f=fbm(x,y,5,5,5,111); g=fbm(x,y,60,60,3,112); mid=ss(.055,.0,u*(1.2-.6*y)); ph=(y*11-u*2.6); sd=np.abs(((ph)%1)-.5)*2; side=ss(.82,1.,sd)*ss(1.05,.2,u); t1,t2,_=wor(x,y,46,46,113); tert=ss(.12,.0,t2-t1)*.35; v=np.maximum(mid,side*.75); h=-v*.0012+(1-sd)*.0009*(1-u)+tert*-.0003+f*.0006
     L=.80+f*.07-u**3*.07+v*.12+g*.03; save('leaf',oklch(L,.085-v*.03+f*.015,128-v*12+f*14),h,.12,.44+g*.10+f*.08-v*.05,ns=.9)
 def bark():
-    n=512; S=.5; x,y=grid(n); f=fbm(x,y,8,2,5,121); d1,d2,c=wor(x+f*.03,y,16,5,122); h=ss(0,.25,d2-d1)*.004+f*.002; save('bark',oklch(.62+f*.09+(c-.5)*.08,.045,95+f*30),h,S,.78+f*.1)
+    n=1024; S=.5; x,y=grid(n); f=fbm(x,y,8,2,7,121); d1,d2,c=wor(x+f*.03,y,16,5,122); h=ss(0,.25,d2-d1)*.004+f*.002; save('bark',oklch(.62+f*.09+(c-.5)*.08,.045,95+f*30),h,S,.78+f*.1)
 def terracotta():
-    n=512; S=.5; x,y=grid(n); f=fbm(x,y,4,4,5,131); g=fbm(x,y,3,60,3,132); wh=ss(.15,.5,fbm(x,y,5,5,5,133)); h=g*.0004+f*.0004; save('terracotta',oklch(.66+f*.05+wh*.14+g*.02,.105-wh*.06,44+wh*18),h,S,.82+g*.08-f*.05)
+    n=1024; S=.5; x,y=grid(n); f=fbm(x,y,4,4,6,131); g=fbm(x,y,3,60,3,132); wh=ss(.15,.5,fbm(x,y,5,5,5,133)); h=g*.0004+f*.0004; save('terracotta',oklch(.66+f*.05+wh*.14+g*.02,.105-wh*.06,44+wh*18),h,S,.82+g*.08-f*.05)
 def copper():
     n=1024; S=1.6; x,y=grid(n); f=fbm(x,y,4,4,6,141); dr=fbm(x,y,46,3,5,142); g=fbm(x,y,60,60,3,143); p=ss(-.25,.35,f+dr*.55); col=oklch(.72+dr*.09+g*.03,.068,176+f*14)*p[...,None]+oklch(.44+g*.06,.060,55)*(1-p[...,None]); h=p*.0004+g*.0003; seam=np.minimum((x*4)%1,1-(x*4)%1); h=h-ss(.02,0,seam)*.001; save('copper',col,h,S,.62+g*.12-(1-p)*.22,metal=(1-p)*.8,ns=1.0)
 def rock():
-    n=2048; S=8.0; x,y=grid(n); wx=fbm(x,y,3,3,4,151)*.05; wy=fbm(x,y,3,3,4,152)*.05; X=(x+wx)%1;Y=(y+wy)%1; d1,d2,c=wor(X,Y,7,11,153); e1,e2,c2=wor((x+wx*.7)%1,(y+wy*.7)%1,24,36,154); f=fbm(x,y,4,4,7,155); g=fbm(x,y,70,70,4,156); st=fbm(x,y,2,30,4,157); ck=ss(.05,0,d2-d1); ck2=ss(.06,0,e2-e1)
-    h=(c-.5)*.10+(c2-.5)*.035+f*.10+g*.012+st*.03-ck*.05-ck2*.016; mo=ss(.1,.5,fbm(x,y,9,9,5,158)); L=.60+f*.09+(c-.5)*.07+(c2-.5)*.05+g*.05+st*.05-ck*.14-ck2*.06; save('rock',oklch(L,.026+np.abs(st)*.022+mo*.012,62+(c-.5)*40+mo*40),h,S,.86+g*.08,ns=.85)
+    """weathered limestone: tilted beds of uneven thickness, broken faces, a few open joints (no cell network)"""
+    n=2048; S=8.0; x,y=grid(n); f=fbm(x,y,4,4,8,155); w=fbm(x,y,2,2,5,151)*.055; g=fbm(x,y,70,70,4,156); m2=fbm(x,y,14,20,6,159)
+    Y=(y+w+.012*fbm(x,y,9,5,4,150))%1; cuts=np.sort(np.r_[0,np.random.default_rng(154).uniform(.02,.98,15),1]); k=np.clip(np.searchsorted(cuts,Y,side='right')-1,0,15); t=(Y-cuts[k])/(cuts[k+1]-cuts[k]); th=(cuts[k+1]-cuts[k])*S; bed=np.random.default_rng(3).random(16)[k]
+    face=np.clip(t/.10,0,1)*np.clip((1-t)/.28,0,1)**.5; rid=1-np.abs(fbm(x,y,7,6,6,160))*2.4; rid=np.clip(rid,0,1)**2
+    jd=np.abs(fbm(x,y,9,2,4,161)+.35*fbm(x,y,3,3,3,162)); jt=ss(.030,.0,jd)*ss(-.05,.25,fbm(x,y,3,3,3,163)); pit=ss(.16,.02,wor(x,y,70,70,164)[0])*ss(.05,.4,f)
+    h=face*np.minimum(th,.55)*.16*(.6+.8*bed)+f*.12+m2*.040+rid*.020+g*.010-jt*.045-pit*.008
+    mo=ss(.12,.5,fbm(x,y,9,9,5,158)); fe=ss(.1,.5,fbm(x,y,3,12,5,165)); L=.60+f*.10+(bed-.5)*.09+m2*.09+g*.06-(1-face)*.05-jt*.12-pit*.05; save('rock',oklch(L,.026+fe*.030+mo*.010,60+(bed-.5)*26-fe*12+mo*38),h,S,.86+g*.08,ns=.95)
 def ground():
     n=1024; S=3.0; x,y=grid(n); f=fbm(x,y,4,4,6,161); g=fbm(x,y,90,90,3,162); bl=fbm(x,y,120,40,3,163); d1,_,c=wor(x,y,44,44,164); gr=ss(-.25,.2,f); pb=(c>.86)&(d1<.36); L=(.50+bl*.13+g*.06)*gr+(.52+g*.08)*(1-gr); C=.075*gr+.036*(1-gr); H=(122+f*14)*gr+66*(1-gr); L=np.where(pb&(gr<.6),.68,L); C=np.where(pb&(gr<.6),.02,C); h=gr*(bl*.012+.01)+g*.004+pb*(1-gr)*.01; save('ground',oklch(L,C,H),h,S,.9,ns=.8)
 def glassn():
     n=1024; x,y=grid(n); f=fbm(x,y,2,3,4,171,.42); r=fbm(x,y,3,7,3,172); h=f*.0030+r*.0006; sm=ss(-.1,.5,fbm(x,y,4,4,5,173)); drip=ss(.2,.6,fbm(x,y,34,3,4,174)); save('glass',np.stack([sm,drip,ss(.15,.55,fbm(x,y,12,12,5,175))],-1).astype(np.float32),h,.6,.05+sm*.05+drip*.05,ns=1.0)
 def fabric():
-    n=512; S=.06; x,y=grid(n); a=np.sin(x*TAU*64); b=np.sin(y*TAU*64+np.pi*(np.floor(x*64)%2)); tw=np.sin((x*48+y*48)*TAU); f=fbm(x,y,6,6,4,181); h=(tw*.5+b*.25)*.00003+f*.00004; save('fabric',oklch(.95+tw*.02+f*.02,.004,60),h,S,.40+tw*.05+f*.05,ns=1.0)
+    n=1024; S=.06; x,y=grid(n); a=np.sin(x*TAU*64); b=np.sin(y*TAU*64+np.pi*(np.floor(x*64)%2)); tw=np.sin((x*48+y*48)*TAU); f=fbm(x,y,6,6,4,181); h=(tw*.5+b*.25)*.00003+f*.00004; save('fabric',oklch(.95+tw*.02+f*.02,.004,60),h,S,.40+tw*.05+f*.05,ns=1.0)
 def hair():
     n=1024; x,y=grid(n); s=fbm(x,y,90,1,4,191); c=fbm(x,y,24,1,3,192); k=fbm(x,y,200,2,2,193); h=s*.0009+c*.0011+k*.0003; save('hair',oklch(.80+s*.11+c*.10+k*.04,.05+c*.012,68+c*10),h,.10,.36+s*.10,ns=1.0)
 JOBS=[ashlar,trim,slate,oak,iron,gold,paving,floor,soil,leaf,bark,terracotta,copper,rock,ground,glassn,fabric,hair]

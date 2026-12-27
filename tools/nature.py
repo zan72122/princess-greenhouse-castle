@@ -7,8 +7,8 @@ rng=np.random.default_rng(99)
 def rock_disp(P, s=1.0, seed=0):
     w=fbm(P/9.0,3,seed+3)[...,None]*2.2
     d=2.6*fbm(P/13.0,4,seed)
-    f1,f2,c=worley((P+w)/np.array([4.2,10.0,4.2]),seed+5); d=d+2.5*(c-.5)-.35*np.exp(-((f2-f1)/.10)**2)
-    f1,f2,c=worley((P+w*.5)/np.array([1.5,3.4,1.5]),seed+6); d=d+.80*(c-.5)-.10*np.exp(-((f2-f1)/.12)**2)
+    f1,f2,c=worley((P+w)/np.array([4.2,10.0,4.2]),seed+5); d=d+2.5*(c-.5)-.12*np.exp(-((f2-f1)/.16)**2)
+    f1,f2,c=worley((P+w*.5)/np.array([1.5,3.4,1.5]),seed+6); d=d+.80*(c-.5)-.03*np.exp(-((f2-f1)/.16)**2)
     f1,f2,c=worley((P)/np.array([.62,1.0,.62]),seed+7); d=d+.16*(c-.5)
     return d*s
 

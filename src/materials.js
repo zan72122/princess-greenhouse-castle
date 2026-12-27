@@ -9,6 +9,9 @@ import { COMMON } from './glsl.js';
 float sunShade(){ float sh=1.;
 #if NUM_DIR_LIGHTS > 0 && defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
  sh=${g(0)};
+ { vec4 q=vDirectionalShadowCoord[0]; vec3 c=q.xyz/q.w; if(all(greaterThan(c,vec3(.002)))&&all(lessThan(c,vec3(.998)))){            // the sun is a disc: shadows of far casters blur (74 m wide map, 165 m deep)
+   float bz=0.,bn=0.; for(int i=0;i<8;i++){ float a=float(i)*2.399963+.4; vec2 o=vec2(cos(a),sin(a))*sqrt((float(i)+.5)/8.)*.00150; float z=unpackRGBAToDepth(texture2D(directionalShadowMap[0],c.xy+o)); if(z<c.z-.0012){ bz+=z; bn+=1.; } }
+   if(bn>0.){ float gap=(c.z-bz/bn)*165.; float rad=gap*.0050/74.; float w=smoothstep(2.0,5.0,gap); if(w>0.){ float s=0.; float ja=h31(vec3(floor(gl_FragCoord.xy),1.))*6.2832; for(int i=0;i<20;i++){ float a=float(i)*2.399963+ja; vec2 o=vec2(cos(a),sin(a)*1.0)*sqrt((float(i)+.5)/20.)*rad*1.7; s+=step(c.z-.0009,unpackRGBAToDepth(texture2D(directionalShadowMap[0],c.xy+o))); } sh=mix(sh,s/20.,w); } } } }
 #if NUM_DIR_LIGHT_SHADOWS > 1
  if(sh>.003) sh=min(sh,${g(1)});
 #endif
@@ -40,7 +43,7 @@ vTint=vec4(aTint.rgb,aW); vAOp=gAOv;
 #endif
 ${b ? `{ vec4 l1=bk1*bk1*${BAKE_SCALE.lamp.toFixed(2)}, l2=bk2*bk2*${BAKE_SCALE.lamp.toFixed(2)};
  float lamp=(dot(l1,uLampA)+dot(l2,uLampB))*${LAMP_GAIN.toFixed(2)};
- vBk=vec4(bk0.rgb*bk0.rgb*${BAKE_SCALE.stat.toFixed(2)}+uLampCol*lamp+uStarCol*(bk3.x*bk3.x*${BAKE_SCALE.star.toFixed(2)}*uStar*${STAR_GAIN.toFixed(2)})
+ vec3 st=bk0.rgb*bk0.rgb*${BAKE_SCALE.stat.toFixed(2)}; st*=1.+.85*exp(-dot(st,vec3(.33))*5.5); vBk=vec4(st+uLampCol*lamp+uStarCol*(bk3.x*bk3.x*${BAKE_SCALE.star.toFixed(2)}*uStar*${STAR_GAIN.toFixed(2)})
   +vec3(1.,.55,.24)*(bk3.y*bk3.y*${BAKE_SCALE.room.toFixed(2)}*uRoom*1.7+bk3.z*bk3.z*${BAKE_SCALE.gate.toFixed(2)}*uGate*${GATE_GAIN.toFixed(2)}),bk0.a); vSunV=bk3.w; }` : ''}
 `;
 const FRAG_PARS = b => /* glsl */`
@@ -84,7 +87,7 @@ export function patch(mat, o = {}) {
   #else
   radiance+=getIBLRadiance(geometryViewDir,geometryNormal,material.roughness);
   #endif
-  { float so=${b ? 'smoothstep(0.02,.75,gAO+.12*(1.-material.roughness))' : 'gAO'}; radiance*=so*mix(1.,gCav,.7); ${b ? 'radiance=mix(vBk.rgb*1.15,radiance,clamp(so+.15,0.,1.));' : ''} }
+  { float so=${b ? 'smoothstep(0.02,.75,gAO+.12*(1.-material.roughness))' : 'gAO'}; radiance*=so*mix(1.,gCav,.7); ${o.dynamic ? 'radiance+=uProbe*.42*gAO;' : ''} ${b ? 'radiance=mix(vBk.rgb*1.15,radiance,clamp(so+.15,0.,1.));' : ''} }
   #ifdef USE_CLEARCOAT
   clearcoatRadiance+=getIBLRadiance(geometryViewDir,geometryClearcoatNormal,material.clearcoatRoughness)*gAO;
   #endif
@@ -145,9 +148,9 @@ export function makeMaterials(tex, quality) {
     rough: 'roughnessFactor=mix(roughnessFactor+.10*cid,.55,came);', normal: 'normal=normalize(normal+.055*vec3(cid-.5,h31(vec3(cell,7.))-.5,0.)*(1.-came));', vertPars: 'varying vec2 vUvW;', vert: 'vUvW=uv;', fragPars: 'varying vec2 vUvW;',
   });
   M.stained = patch(new THREE.MeshPhysicalMaterial({ name: 'stained', color: 0xffffff, roughness: .18, transparent: true, opacity: .82, envMapIntensity: 1.2 }), {
-    baked: true, key: 'stained', vertPars: 'varying vec2 vUvW;', vert: 'vUvW=uv;', fragPars: 'varying vec2 vUvW; uniform float uRoomF;', uniforms: { uRoomF: U.uRoom },
-    color: `vec2 p=(vUvW-.5)*2.; float r=length(p), a=atan(p.y,p.x)/6.2831853; float ring=r<.20?0.:r<.44?1.:r<.70?2.:3.; float n=ring<.5?5.:ring<1.5?20.:ring<2.5?20.:40.; float k=floor(a*n), fa=abs(fract(a*n)-.5); float idc=h31(vec3(k,ring,2.)); vec3 pal=mod(k+ring,4.)<1.?vec3(.95,.55,.16):mod(k+ring,4.)<2.?vec3(.62,.10,.22):mod(k+ring,4.)<3.?vec3(.12,.24,.62):vec3(.10,.46,.44); if(ring<.5) pal=vec3(1.,.72,.26); float edge=max(smoothstep(.5-.018*n/6.28/max(r,.12)*.55,.5,fa),max(smoothstep(.012,.006,abs(r-.20)),max(smoothstep(.012,.006,abs(r-.44)),smoothstep(.012,.006,abs(r-.70))))); diffuseColor=vec4(pal*(.55+.6*idc)*(1.-edge),.9);`,
-    emissive: 'totalEmissiveRadiance+=diffuseColor.rgb*uRoomF*.95*(1.-.45*r)*(.75+.5*n3(vWP*2.));',
+    baked: true, key: 'stained', vertPars: 'varying vec2 vUvW;', vert: 'vUvW=uv;', fragPars: 'varying vec2 vUvW; uniform float uRoomF; vec3 vStCol;', uniforms: { uRoomF: U.uRoom },
+    color: `vec2 p=(vUvW-.5)*2.; float r=length(p), a=atan(p.y,p.x)/6.2831853; float ring=r<.20?0.:r<.44?1.:r<.70?2.:3.; float n=ring<.5?5.:ring<1.5?20.:ring<2.5?20.:40.; float k=floor(a*n), fa=abs(fract(a*n)-.5); float idc=h31(vec3(k,ring,2.)); vec3 pal=mod(k+ring,4.)<1.?vec3(.95,.55,.16):mod(k+ring,4.)<2.?vec3(.62,.10,.22):mod(k+ring,4.)<3.?vec3(.12,.24,.62):vec3(.10,.46,.44); if(ring<.5) pal=vec3(1.,.72,.26); float edge=max(smoothstep(.5-.018*n/6.28/max(r,.12)*.55,.5,fa),max(smoothstep(.012,.006,abs(r-.20)),max(smoothstep(.012,.006,abs(r-.44)),smoothstep(.012,.006,abs(r-.70))))); vStCol=pal*(.50+.7*idc)*(1.-edge); diffuseColor=vec4(vStCol*.06,.94);`,
+    emissive: 'totalEmissiveRadiance+=vStCol*vStCol*uRoomF*2.6*(1.-.35*r)*(.70+.6*n3(vWP*2.));',
   });
   M.leaf = std('leaf', 'leaf', 1, { side: THREE.DoubleSide, roughness: 1.0 }, { lamps: false, color: 'diffuseColor.rgb*=vec3(.62,.80,.52);', ...LEAF_LIGHT });
   M.glass = glass(tex, true);
@@ -176,9 +179,9 @@ vec4 tp2(sampler2D t){ vec3 w=tpW(), q=vWP/${(s * .31).toFixed(2)}; return textu
 
 /** Hand-made sheet glass: refracts through the scene buffer, thin film of condensation along the putty lines. */
 export function glass(tex) {
-  const m = new THREE.MeshPhysicalMaterial({ name: 'glass', color: 0xffffff, roughness: .045, metalness: 0, transmission: 1, ior: 1.5, thickness: .10, attenuationColor: new THREE.Color(.84, .95, .93), attenuationDistance: 1.4, specularIntensity: 1, envMapIntensity: 1.25, normalMap: tex.glass_n, normalScale: new THREE.Vector2(.55, .55) });
+  const m = new THREE.MeshPhysicalMaterial({ name: 'glass', color: 0xffffff, roughness: .045, metalness: 0, transmission: 1, ior: 1.5, thickness: .018, attenuationColor: new THREE.Color(.84, .95, .93), attenuationDistance: 1.4, specularIntensity: 1, envMapIntensity: 1.05, normalMap: tex.glass_n, normalScale: new THREE.Vector2(.55, .55) });
   return patch(m, { key: 'glass', lamps: true, uniforms: { uGl: { value: tex.glass_c } }, vertPars: 'varying vec2 vUvW;', vert: 'vUvW=uv;', fragPars: 'varying vec2 vUvW; uniform sampler2D uGl; float gEdge=0.;', noTint: false,
-    color: `vec2 e=min(vUvW,1.-vUvW); vec3 gl=texture2D(uGl,vUvW*.5+vTint.w*vec2(7.,3.)).rgb; float ed=smoothstep(.16,.0,min(e.x,e.y)); gEdge=clamp(ed*(.35+gl.b*.8)+smoothstep(.30,.0,vUvW.y)*gl.g*.55+gl.r*.06,0.,1.); diffuseColor.rgb*=mix(vec3(1.),vec3(.80,.86,.80),gEdge*.6);`,
-    rough: 'roughnessFactor=clamp(roughnessFactor+gEdge*.34,.03,1.);', light: 'reflectedLight.directSpecular=min(reflectedLight.directSpecular*.16,mix(vec3(.30,.21,.13),vec3(1.6,1.2,.8),smoothstep(6.,45.,length(vViewPosition))));',
+    color: `vec2 e=min(vUvW,1.-vUvW); vec3 gl=texture2D(uGl,vUvW*.5+vTint.w*vec2(7.,3.)).rgb; float ed=smoothstep(.16,.0,min(e.x,e.y)); gEdge=clamp(ed*(.35+gl.b*.8)+smoothstep(.30,.0,vUvW.y)*gl.g*.55+gl.r*.06,0.,1.)*mix(1.,.10,smoothstep(9.,30.,length(vViewPosition))); diffuseColor.rgb*=mix(vec3(1.),vec3(.80,.86,.80),gEdge*.6);`,
+    rough: 'roughnessFactor=clamp(roughnessFactor+gEdge*.34,.03,1.);', light: '{ float far=smoothstep(6.,45.,length(vViewPosition)); vec3 cap=mix(vec3(.22,.15,.10),vec3(1.6,1.2,.8),far), g=reflectedLight.directSpecular*mix(.02,.16,far); reflectedLight.directSpecular=cap*(1.-exp(-g/cap)); }',
   });
 }

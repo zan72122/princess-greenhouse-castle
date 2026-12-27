@@ -167,7 +167,7 @@ def tower(b, c, r, y0, y1, roof_h, wins=(), over=.32, crown=1.5, seed=0, flag=No
         P,F,U=lathe([(e*.96,ye+.06)]+prof[1:],28); b.add('slate',P+c,F,U,tint=(.2,.26,.34))                       # sarking below the slates
         P,F,U=lathe([(ro-.1,ye+.0),(e*.96,ye+.06)],28); b.add('oak',P+c,F[:,::-1],U,tint=(.6,.55,.5))
         L=.30; cr=ConeRoof(c,prof,L,.30); shingles(b,'slate',cr,cr.rows(),L,.3,seed=seed)
-        rr,yy=cr.rad(cr.rows()*L-.1); P,F,U=lathe([(rr+.10,yy-.12),(rr+.12,yy),(rr*.6+.05,yy+.25),(.10,ye+roof_h+.1)],18); b.add('gold',P+c,F,U,tint=(.55,.8,.75))
+        rr,yy=cr.rad(cr.rows()*L-.1); P,F,U=lathe([(rr+.15,yy-.20),(rr+.19,yy-.17),(rr+.17,yy-.08),(rr*.78+.09,yy+.18),(rr*.42+.06,yy+.42),(.10,ye+roof_h+.1)],20); b.add('gold',P+c,F,U,tint=(.55,.8,.75))
         finial(b,c+[0,ye+roof_h,0],.85)
     else:
         P,F,U=lathe([(0,y1+.35),(ro-.3,y1+.35)],seg); b.add('paving',P+c,F[:,::-1],None)
@@ -412,7 +412,7 @@ def bridge(b, p0, p1, y, w=3.3, n=3):
         wbox(b,'ashlar',W,sgn(sg)*L/2,y+.52,-.10,L,.8,.30,.02,tess=.8); wbox(b,'trim',W,sgn(sg)*L/2,y+.98,-.10,L,.14,.42,.04,tess=.8)
     x=0; H=lambda s,yy: p0+u*s+np.array([0,yy-p0[1],0])
     for i in range(n):                                                                                        # intrados
-        r=span/2; ys=y-1.0-r; A=np.linspace(0,math.pi,17); P=np.array([H(x+r-r*math.cos(t),ys+r*math.sin(t))+side*s for t in A for s in (-w/2,0,w/2)]); F=grid_faces(17,3); n1=np.cross(P[F[16][1]]-P[F[16][0]],P[F[16][2]]-P[F[16][0]]); b.add('ashlar',P,F if n1[1]>0 else F[:,::-1],np.array([(s,r*t) for t in A for s in (0,w/2,w)]))
+        r=span/2; ys=y-1.0-r; A=np.linspace(0,math.pi,17); P=np.array([H(x+r-r*math.cos(t),ys+r*math.sin(t))+side*s for t in A for s in (-w/2,0,w/2)]); F=grid_faces(17,3); n1=np.cross(P[F[16][1]]-P[F[16][0]],P[F[16][2]]-P[F[16][0]]); b.add('ashlar',P,F if n1[1]<0 else F[:,::-1],np.array([(s,r*t) for t in A for s in (0,w/2,w)]))
         if i<n-1:
             for s,sg in ((x+span,-1),(x+span+pw,1)):
                 P=np.array([H(s,yy)+side*q for yy in np.linspace(ybot,ys,16) for q in (-w/2,0,w/2)]); F=grid_faces(16,3); n1=np.cross(P[F[0][1]]-P[F[0][0]],P[F[0][2]]-P[F[0][0]]); b.add('ashlar',P,F if np.dot(n1,u*sg)>0 else F[:,::-1])

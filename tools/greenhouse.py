@@ -49,9 +49,11 @@ def shell(b):
         up=norm(np.array([math.cos(a),0,-math.sin(a)])); P,F,U=sweep(path,IS(.075,.17)[:, ::-1]*[1,1],up=up); F=F if signed(P,F)>0 else F[:,::-1]; b.add('iron_gh',P,F,U,crease=25,tint=GREEN)
         for y in (1.9,): P,F,U=lathe([(.05,-.06),(.115,-.04),(.125,0),(.115,.04),(.05,.06)],12); b.add('gold',xf(P,M,polar(a,R,y)),F,U)
         # spandrel scroll bracket inside, tying post to purlin
-        x=norm(polar(a,-1)); y=np.array([0,1.,0]); c=polar(a,R-.11,Y1-.62)
-        rod(b,'iron_gh',np.vstack([bezier([c+[0,-.25,0],c+x*.05+[0,.25,0],c+x*.5+[0,.55,0],c+x*.95+[0,.92,0]],14)]),.018,6,GREEN)
-        rod(b,'iron_gh',spiral(c+x*.30+[0,.62,0],x,y,.20,.03,-2.3,1.35),.014,6,GREEN); rod(b,'iron_gh',spiral(c+x*.13+[0,.16,0],x,y,.11,.02,-2.0,1.2),.012,6,GREEN)
+        rb=R-.062; at=lambda s,y: polar(a+s/rb,rb,Y1+y)                                                       # quadrant brackets in the plane of the wall: post flange to ring-beam soffit
+        for sg in (-1,1):
+            q=[at(sg*(.03+.50*(1-math.cos(t))),-.56+.57*math.sin(t)) for t in np.linspace(0,math.pi/2,14)]; rod(b,'iron_gh',q,.017,6,GREEN)
+            w=[at(sg*(.165+ (.095*(1-k/22)+.012)*math.cos(.9+k*.36)),-.135+(.095*(1-k/22)+.012)*math.sin(.9+k*.36)) for k in range(22)]; rod(b,'iron_gh',w,.011,6,GREEN)
+            for (s0,y0) in ((.035,-.50),(.50,.0)): P,F=icosphere(1); b.add('gold',P*.026+at(sg*s0,y0-.01),F,None)
         P,F=star_solid(.075,.034,.03); b.add('gold',xf(P,roty(a),polar(a,R+.10,Y1+.16)),F,crease=5)
     # ring beam with moulded gutter and cresting
     P,F,U=lathe([(R-.10,Y1),(R+.09,Y1),(R+.11,Y1+.05),(R+.10,Y1+.20),(R+.22,Y1+.27),(R+.25,Y1+.36),(R+.215,Y1+.36),(R+.19,Y1+.29),(R+.04,Y1+.27),(R+.02,Y2+.02),(R-.10,Y2+.02),(R-.10,Y1)],128,cum=True); b.add('iron_gh',P,F,U,crease=28,tint=GREEN)
@@ -369,9 +371,9 @@ def terrace_props(b,FL,piers):
         for (dx,dz) in ((-1,-1),(1,-1),(-1,1),(1,1)): P,F,U=lathe([(.045,0),(.045,.50),(.06,.53),(.05,.60),(0,.64)],8); b.add('gold',P+c+[dx*.28,.0,dz*.28],F,U)
         P,F,U=lathe([(.24,.46),(0,.47)],8); b.add('soil',P+c,F,None); rod(b,'bark',[c+[0,.4,0],c+[.02,.9,0],c+[0,1.25,.01]],.032,8)
         for (y,r) in ((1.55,.42),(2.22,.27)):
-            m=int(560*(r/.42)**2); 
-            for i in range(m): z=1-2*(i+.5)/m; th=i*2.39996; d=np.array([math.sqrt(1-z*z)*math.sin(th),z,math.sqrt(1-z*z)*math.cos(th)]); P,F,U=leaf(.085,.05,.4,.2,1,2); b.add('leaf',xf(P,look(norm(d+rng.normal(0,.55,3))),c+[0,y,0]+d*r*rng.uniform(.86,1.0)),F,U,tint=jitter((.42,.62,.36),.2),crease=80)
-            P,F=icosphere(2); b.add('leaf',P*r*.84+c+[0,y,0],F,np.zeros((len(P),2))+.3,tint=(.12,.2,.12),crease=80)
+            m=int(2300*(r/.42)**2); 
+            for i in range(m): z=1-2*(i+.5)/m; th=i*2.39996; d=np.array([math.sqrt(1-z*z)*math.sin(th),z,math.sqrt(1-z*z)*math.cos(th)]); sh=rng.uniform(0,1); P,F,U=leaf(.060,.036,.4,.2,1,2); b.add('leaf',xf(P,look(norm(d*.55+norm(np.cross(d,rng.normal(0,1,3)))*.85-np.array([0,.30,0]))),c+[0,y,0]+d*r*(.84+.16*sh**.6+.018*math.sin(d[0]*9)*math.sin(d[2]*8+d[1]*7))),F,U,tint=jitter(np.array((.44,.62,.36))*(.55+.45*sh),.16),crease=80)
+            P,F=icosphere(2); b.add('leaf',P*r*.78+c+[0,y,0],F,np.zeros((len(P),2))+.3,tint=(.035,.055,.03),crease=80)
         rod(b,'bark',[c+[0,1.9,0],c+[0,2.1,0]],.022,8)
     for a in (math.radians(58),math.radians(-52),math.radians(140),math.radians(-150)): stone_bench(b,polar(a,10.0),a)
     telescope(b,polar(math.radians(-38),9.7),math.radians(-38))

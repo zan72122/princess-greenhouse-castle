@@ -18,7 +18,7 @@ export function makePrincessMaterials(tex, mats) {
     light: `#if NUM_DIR_LIGHTS > 0
  { vec3 Ls=directionalLights[0].direction; float nl=dot(geometryNormal,Ls); float sh=sunShade(); vec3 wr=max(vec3(0.),(vec3(nl)+vec3(.30,.17,.12))/(1.+vec3(.30,.17,.12))); wr*=wr; vec3 ex=max(vec3(0.),wr-max(0.,nl)*vec3(1.)); reflectedLight.directDiffuse+=directionalLights[0].color*ex*(sh*.8+.2)*material.diffuseColor*RECIPROCAL_PI*vec3(1.,.80,.70)*gAO; }
 #endif
- iblIrradiance*=vec3(1.36,1.30,1.28);` });
+ iblIrradiance*=vec3(1.50,1.50,1.52);` });
   // hair: two shifted strand highlights (dual lobe) along the lock direction carried by v
   M.hair = mk('hair', S, { roughness: .62, ...t('hair', [1, 1]), side: THREE.DoubleSide }, { orm: true, lampK: .7, color: 'diffuseColor.rgb*=vec3(.62,.50,.38);',
     fp: 'vec3 strandT(vec3 N){ vec3 a=dFdx(-vViewPosition),b=dFdy(-vViewPosition); vec2 u=dFdx(vUvP),v=dFdy(vUvP); float dt=u.x*v.y-v.x*u.y; vec3 T=(b*u.x-a*v.x)*sign(dt); T-=N*dot(N,T); return normalize(T+1e-6); } vec3 kk(vec3 T,vec3 N,vec3 V,vec3 Lg,vec3 col){ vec3 H=normalize(Lg+V); float s1=dot(normalize(T+N*.10),H), s2=dot(normalize(T-N*.14),H); float a=pow(sqrt(max(0.,1.-s1*s1)),90.), b=pow(sqrt(max(0.,1.-s2*s2)),22.); float w=smoothstep(-.25,.35,dot(N,Lg)); return (vec3(1.,.92,.80)*a*.07+col*b*.55)*w; }',
@@ -28,7 +28,7 @@ export function makePrincessMaterials(tex, mats) {
 #endif
  reflectedLight.directSpecular+=uProbe*kk(TT,geometryNormal,geometryViewDir,normalize((viewMatrix*vec4(.1,1.,.2,0.)).xyz),hc)*1.6*gAO; }` }, .05);
   // eye: painted iris under a clear cornea bulge
-  M.eye = mk('eye', Y, { roughness: .30, clearcoat: 1, clearcoatRoughness: .02, envMapIntensity: 1.0 }, { lamps: true,
+  M.eye = mk('eye', Y, { roughness: .30, clearcoat: 1, clearcoatRoughness: .14, envMapIntensity: .9 }, { lamps: true,
     color: /* glsl */`{ vec2 q=vUvP; q.y+=.02; float r=length(q),a=atan(q.y,q.x); vec3 scl=mix(vec3(.74,.70,.69),vec3(.60,.42,.40),smoothstep(.55,1.,r)); float R=.655; float k=r/R; float fib=n3(vec3(cos(a)*9.,sin(a)*9.,k*2.5))*.6+n3(vec3(cos(a)*24.,sin(a)*24.,k*4.))*.4;
       vec3 iris=mix(vec3(.035,.070,.20),vec3(.17,.32,.66),smoothstep(.15,1.,fib*.9+.35*(1.-abs(k-.62)*2.))); iris=mix(iris,vec3(.36,.30,.55)*.8,smoothstep(.62,.40,k)*.7); iris=mix(iris,vec3(.50,.56,.92),smoothstep(-.05,-.75,q.y/R)*.62); iris*=mix(1.,.16,smoothstep(.80,1.,k)); iris=mix(iris,vec3(.006,.006,.012),smoothstep(.43,.38,k));
       diffuseColor.rgb=mix(iris,scl,smoothstep(.965,1.04,k)); diffuseColor.rgb*=mix(.40,1.,smoothstep(.55,.05,q.y)); gAO=max(gAO,.75); }`,
