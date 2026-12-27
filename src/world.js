@@ -45,6 +45,8 @@ export async function loadWorld(renderer, base, q, onProgress) {
   scene.traverse(o => { if (o.isMesh) o.matrixAutoUpdate = false, o.updateMatrix(); });
   scene.add(princess.g);
   // static world and princess never share a shadow map, so only the small one is redrawn while she moves
+  const cap = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));      // drawn first in every pass: tells the shaders whether they are filling the glass's own picture
+  cap.frustumCulled = false; cap.renderOrder = -1e6; cap.name = 'cap'; cap.userData.noDepth = true; cap.onBeforeRender = r => { const t = r.getRenderTarget(); U.uCap.value = t && !t.depthTexture ? 2.5 : 1e4; }; scene.add(cap);
   const sm = renderer.shadowMap, draw = sm.render, dirty = { world: true, near: true };
   sm.render = (lights, sc, camera) => {
     if (dirty.world) { princess.g.visible = false; sm.needsUpdate = true; draw.call(sm, [sun], sc, camera); princess.g.visible = true; dirty.world = false; }

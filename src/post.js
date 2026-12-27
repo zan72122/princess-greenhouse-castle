@@ -53,7 +53,15 @@ export class Post {
           float y0=${(CLOUD_Y + 7).toFixed(1)}, H=5.5; float a0=exp(-clamp((uCam.y-y0)/H,-4.,30.)), a1=exp(-clamp((w.y-y0)/H,-4.,30.)); float dy=w.y-uCam.y; float hf=abs(dy)>.05?H*abs(a0-a1)/abs(dy):a0; float od=L*(.00042+.030*hf);
           vec3 fd=normalize(vec3(v.x,.03+max(v.y,0.),v.z)); vec3 fc=skyClear(fd,0.)*.92; float f=1.-exp(-od); col=mix(col,fc,f); }
         float mu=max(0.,dot(v,uSun)); float ph=.35+1.9*pow(mu,5.); col+=${SUNCOL}*as.y*.00020*ph;
-        if(uVol>.5){ float z=lz(d); vec4 s=vec4(0.); float ws=0.; vec2 b=(floor(vUv/uHp)+.5)*uHp; for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 u=b+vec2(x,y)*uHp; float zz=lz(textureLod(tD,u+uO,0.).x); vec2 dq=(vUv-u)/uHp; float k=exp(-min(12.,abs(zz-z)/(z*.03+.05))-dot(dq,dq)*.62)+1e-6; s+=textureLod(tV,u,0.)*k; ws+=k; } s/=ws; col=col*(1.-s.a)+s.rgb+vec3(1.,.92,.88)*min(max(0.,c.a-1.),4.)*s.a; }
+        if(uVol>.5){ float z=lz(d), cov=clamp(c.a,0.,1.); vec3 bg=col;                              // alpha = share of the pixel that stands in front of the clouds (a bright reflection on a pane counts)
+          if(cov>.02&&cov<.985){ float m=cov; vec2 px=1./vec2(textureSize(tC,0)); for(int i=0;i<8;i++){ float t=float(i)*.7854; vec4 q=textureLod(tC,vUv+vec2(cos(t),sin(t))*px*(i%2==0?1.5:2.5),0.); if(q.a<m){ m=q.a; bg=min(q.rgb,vec3(26.)); } } }
+          vec2 b=(floor(vUv/uHp)+.5)*uHp; vec4 V[9]; float Z[9], G[9], zf=0., zn=z;
+          for(int i=0;i<9;i++){ vec2 u=b+vec2(float(i%3)-1.,float(i/3)-1.)*uHp; vec2 dq=(vUv-u)/uHp; V[i]=textureLod(tV,u,0.); Z[i]=lz(textureLod(tD,u+uO,0.).x); G[i]=dot(dq,dq)*.62; zf=max(zf,Z[i]); zn=min(zn,Z[i]); }
+          if(cov<.02) zf=zn=z; else if(cov>.985) zn=z;                                                                                                                  // nothing near here: the cloud belongs to this very depth
+          vec4 sn=vec4(0.), sf=vec4(0.); float wn=zn<400.?4e-3:cov>.02?1e6:1e-6, wf=1e-6;                                                                  // a near thing whose neighbours all lie far off has no cloud in front of it
+          for(int i=0;i<9;i++){ float k=exp(-min(12.,abs(Z[i]-zn)/(zn*.03+.05))-G[i])+1e-6; sn+=V[i]*k; wn+=k; k=exp(-min(12.,abs(Z[i]-zf)/(zf*.03+.05))-G[i])+1e-6; sf+=V[i]*k; wf+=k; }
+          sn/=wn; sf/=wf;
+          col+=(1.-cov)*(sf.rgb-bg*sf.a)+cov*(sn.rgb-col*sn.a); col=max(col,vec3(0.)); }
         gl_FragColor=vec4(col,1.); }`, { uO: this.oV, tV: v(null), uHp: v(new THREE.Vector2()), uVol: v(0), uN: v(.1), uF: v(3000), tC: v(null), tA: v(null), tD: v(null), uPI: v(new THREE.Matrix4()), uCW: v(new THREE.Matrix4()), uCam: v(new THREE.Vector3()), uAO: v(1), uSun: ENV.uSun });
     this.down = mk(/* glsl */`varying vec2 vUv; uniform sampler2D t; uniform vec2 px; uniform float uFirst; vec3 s(vec2 o){ vec3 c=texture2D(t,vUv+o*px).rgb; if(uFirst>.5){ float l=max(c.r,max(c.g,c.b)); c*=max(0.,l-1.15)/max(l,1e-4); c=c/(1.+l*.16);} return c; }
       void main(){ vec3 c=s(vec2(0.))*.125+(s(vec2(-2,2))+s(vec2(2,2))+s(vec2(-2,-2))+s(vec2(2,-2)))*.03125+(s(vec2(0,2))+s(vec2(-2,0))+s(vec2(2,0))+s(vec2(0,-2)))*.0625+(s(vec2(-1,1))+s(vec2(1,1))+s(vec2(-1,-1))+s(vec2(1,-1)))*.125; gl_FragColor=vec4(c,1.); }`, { t: v(null), px: v(new THREE.Vector2()), uFirst: v(0) });

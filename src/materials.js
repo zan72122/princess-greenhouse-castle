@@ -21,6 +21,7 @@ float sunShade(){ float sh=1.;
 export const U = {                                  // shared by every surface
   uTime: { value: 0 }, uLampA: { value: new THREE.Vector4() }, uLampB: { value: new THREE.Vector4() },
   uStar: { value: 0 }, uRoom: { value: 1 }, uGate: { value: 1 },
+  uCap: { value: 1e4 },
   uLampPos: { value: Array.from({ length: 8 }, () => new THREE.Vector3()) },
   uLampCol: { value: new THREE.Color(1.0, .56, .22) }, uStarCol: { value: new THREE.Color(.50, .82, 1.0) },
   uProbe: { value: new THREE.Color(.4, .35, .45) }, uProbeStar: { value: 0 },
@@ -47,7 +48,7 @@ ${b ? `{ vec4 l1=bk1*bk1*${BAKE_SCALE.lamp.toFixed(2)}, l2=bk2*bk2*${BAKE_SCALE.
   +vec3(1.,.55,.24)*(bk3.y*bk3.y*${BAKE_SCALE.room.toFixed(2)}*uRoom*2.7+bk3.z*bk3.z*${BAKE_SCALE.gate.toFixed(2)}*uGate*${GATE_GAIN.toFixed(2)}),bk0.a); vSunV=bk3.w; }` : ''}
 `;
 const FRAG_PARS = b => /* glsl */`
-varying vec4 vTint; varying float vAOp; varying vec3 vWP; varying vec3 vWN; uniform float uTime; uniform vec3 uLampPos[8]; uniform vec4 uLampA,uLampB; uniform vec3 uLampCol,uStarCol; uniform vec3 uProbe; uniform float uStar;
+varying vec4 vTint; varying float vAOp; varying vec3 vWP; varying vec3 vWN; uniform float uTime; uniform vec3 uLampPos[8]; uniform vec4 uLampA,uLampB; uniform vec3 uLampCol,uStarCol; uniform vec3 uProbe; uniform float uStar,uCap;
 ${b ? 'varying vec4 vBk; varying float vSunV;' : ''}
 ${COMMON}
 float gAO=1.; float gCav=1.;
@@ -103,9 +104,10 @@ for(int i=0;i<8;i++){ float I=lampI(i); if(I<.004) continue; vec3 Lv=uLampPos[i]
 }` : ''}
 ${o.light || ''}
 `);
-    if (o.sharpGlass) f = f.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n gl_FragColor.a=1.+dot(reflectedLight.directSpecular+reflectedLight.indirectSpecular,vec3(.3,.6,.1));');
+    if (o.sharpGlass) f = f.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n { float cv=clamp(material.transmissionAlpha*1.08-.08,0.,1.), rf=max(0.,dot(reflectedLight.directSpecular+reflectedLight.indirectSpecular,vec3(.3,.6,.1))-.05); gl_FragColor.a=1.-(1.-cv)/(1.+rf*1.7); }');
     if (b) f = f.replace('#include <aomap_fragment>', '');
     if (o.end) f = f.replace('#include <opaque_fragment>', o.end + '\n#include <opaque_fragment>');
+    f = f.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n gl_FragColor.rgb=clamp(gl_FragColor.rgb,vec3(0.),vec3(uCap));');          // hot single pixels would grow into beads when glass magnifies them
     s.fragmentShader = f; mat.userData.shader = s;
   };
   mat.customProgramCacheKey = () => (o.key || mat.name) + (b ? 'B' : 'D');

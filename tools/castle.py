@@ -118,7 +118,9 @@ def corbel_table(b, W, n, U, y, d0, d1, h=.8, w=.3, arches=True):
         u=p*i; Q=np.array(sec); k=len(Q); P=np.vstack([W(np.full(k,u-w/2),y+Q[:,1],d0+Q[:,0]),W(np.full(k,u+w/2),y+Q[:,1],d0+Q[:,0])])
         F=[]; 
         for a in range(k): c=(a+1)%k; F.append((a,c,c+k,a+k))
-        t=tri_simple(Q); F=np.vstack([np.vstack([np.array(F)[:,[0,1,2]],np.array(F)[:,[0,2,3]]]),t,t[:,::-1]+k])
+        t=tri_simple(Q)
+        if any((tr[j]+1)%k==tr[(j+1)%3] for tr in t for j in range(3)): t=t[:,::-1]                                 # flanks must run against the band's edges, or they face inward
+        F=np.vstack([np.vstack([np.array(F)[:,[0,1,2]],np.array(F)[:,[0,2,3]]]),t,t[:,::-1]+k])
         b.add('trim',P,orient(P,F),crease=35,tint=jitter((1,1,1),.05))
     if arches:
         r=(p-w)/2; hh=r+.16

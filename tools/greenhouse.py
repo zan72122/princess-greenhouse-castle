@@ -397,7 +397,7 @@ def build(b,piers,meta0):
     FL=[]; meta={}; meta['apex']=shell(b); porch(b); interior(b,FL); terrace_props(b,FL,piers)
     lamps=[]
     for (k,a,r) in LAMPS: a=math.radians(a); p=polar(a,r); lamps.append(dict(base=p.tolist(),flame=lamp(b,p,a,1.0 if k=='ext' else .92),kind=k))
-    gz=meta0['gate_z']; G=[((sx*1.78,-15.0,gz+1.28),(0,0,1)) for sx in (-1,1)]+[((sx*2.55,-13.9,17.98),(0,0,1)) for sx in (-1,1)]+[((12.3,-14.6,6.48),(0,0,1)),((9.35,-14.9,6.48),(0,0,1)),((-6.9,-13.6,8.40),(-.635,0,.772)),((6.9,-13.6,8.40),(.635,0,.772))]
+    gz=meta0['gate_z']; G=[((sx*1.78,-15.0,gz+1.28),(0,0,1)) for sx in (-1,1)]+[((sx*2.55,-13.9,17.98),(0,0,1)) for sx in (-1,1)]+[((12.3,-14.6,6.48),(0,0,1)),((9.35,-14.9,6.48),(0,0,1)),*[((sx*(9.6+.50+.475)*math.sin(math.pi/4),-13.6,(9.6+.50+.475)*math.cos(math.pi/4)),(sx*math.sin(math.pi/4),0,math.cos(math.pi/4))) for sx in (-1,1)]]
     for c,o in G: wall_lantern(b,c,o)
     meta['gate_lanterns']=[list(map(float,c)) for c,o in G]
     doors={}

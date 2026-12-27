@@ -14,7 +14,7 @@ export function skyDome() {
       if(d.y>.12){ vec3 q=d*190.; vec3 i=floor(q); float h=h31(i); if(h>.9935){ vec3 f=fract(q)-.5; float s=smoothstep(.16,.0,length(f)); c+=vec3(.85,.9,1.)*s*smoothstep(.12,.6,d.y)*(h-.9935)*150.*(1.-smoothstep(-.2,.75,dot(d,uSun)))*.8; } }
       if(d.y>-.20){ vec4 k=cloudLayer(d); c=c*(1.-k.a)+k.rgb; }
       if(d.y<0.) c*=mix(1.,.9,clamp(-d.y*6.,0.,1.));
-      gl_FragColor=vec4(c,1.); }`,
+      gl_FragColor=vec4(c,0.); }`,
   });
   const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = -10; o.name = 'sky'; o.userData.noDepth = true; o.castShadow = o.receiveShadow = false; return o;
 }
@@ -61,7 +61,7 @@ export function cloudSea(quality) {
       vec2 hd=normalize(uSun.xz); float az=dot(normalize(vW.xz),hd)*.5+.5; amb+=vec3(.20,.075,.06)*az*az*(.35+.65*h);
       vec3 c=sun*wrap*sh*.50*mix(.55,1.12,clamp(cav,0.,1.))+amb+sun*(fw*thin*.60+.05*thin*sh)+sun*vec3(.9,.40,.5)*.035*(1.-sh)*h;
       vec3 d=-V; vec3 fogc=skyClear(normalize(vec3(d.x,max(d.y,.004)+.012,d.z)),0.); float f=1.-exp(-pow(dist/1250.,1.5)); float val=smoothstep(9.,-3.,h0)*(.30+.42*smoothstep(20.,260.,dist)); f=1.-(1.-f)*(1.-val); c=mix(c,fogc,f);
-      gl_FragColor=vec4(c,1.); }` });
+      gl_FragColor=vec4(c,0.); }` });
   const o = new THREE.Mesh(g, m); o.name = 'cloudsea'; o.frustumCulled = false; return o;
 }
 
@@ -75,7 +75,7 @@ export function mountains(geo) {
       float b=fbm3(vW*.075+4.), b2=fbm3(vW*vec3(.42,.20,.42)+1.7); float slope=n.y*.62+normalize(vN).y*.38; float snow=smoothstep(.40,.54,slope+(b-.5)*.30+(b2-.5)*.34+(vW.y-60.)*.0020); vec3 alb=mix(vec3(.17,.145,.165)*(.45+.7*b+.5*b2),vec3(.80,.82,.90)*(.90+.2*b2),snow);
       float cav=clamp(.35+h0*.034,.35,1.1); float nl=max(0.,dot(n,uSun)); vec3 c=alb*(${SUNCOL}*nl*1.15+vec3(.20,.19,.40)*(.55+.45*n.y))*cav;
       vec3 V=vW-cameraPosition; float d=length(V); V/=d; vec3 fogc=skyClear(normalize(vec3(V.x,max(V.y,.0)+.02,V.z)),0.); float f=1.-exp(-d/1150.); float lo=smoothstep(30.,-55.,vW.y); f=clamp(f+lo*.55*(1.-f),0.,1.);
-      gl_FragColor=vec4(mix(c,fogc,f),1.); }` });
+      gl_FragColor=vec4(mix(c,fogc,f),0.); }` });
   const o = new THREE.Mesh(geo, m); o.name = 'mountain'; o.frustumCulled = false; return o;
 }
 
