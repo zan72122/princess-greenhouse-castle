@@ -392,7 +392,7 @@ def terrace_props(b,FL,piers):
         for (y,r) in ((1.55,.42),(2.22,.27)):
             m=int(2300*(r/.42)**2); 
             for i in range(m): z=1-2*(i+.5)/m; th=i*2.39996; d=np.array([math.sqrt(1-z*z)*math.sin(th),z,math.sqrt(1-z*z)*math.cos(th)]); sh=rng.uniform(0,1); P,F,U=leaf(.060,.036,.4,.2,1,2); b.add('leaf',xf(P,look(norm(d*.55+norm(np.cross(d,rng.normal(0,1,3)))*.85-np.array([0,.30,0]))),c+[0,y,0]+d*r*(.84+.16*sh**.6+.018*math.sin(d[0]*9)*math.sin(d[2]*8+d[1]*7))),F,U,tint=jitter(np.array((.44,.62,.36))*(.55+.45*sh),.16),crease=80)
-            P,F=icosphere(2); b.add('leaf',P*r*.78+c+[0,y,0],F,np.zeros((len(P),2))+.3,tint=(.035,.055,.03),crease=80)
+            P,F=icosphere(2); b.add('leaf',P*r*.78+c+[0,y,0],F,P[:,:2]*.05+P[:,[2]]*[.03,.02]+.3,tint=(.055,.09,.045),crease=80)           # a real if tiny uv span: a single point leaves the normal map without a frame
         rod(b,'bark',[c+[0,1.9,0],c+[0,2.1,0]],.022,8)
     for a in (math.radians(58),math.radians(-52),math.radians(140),math.radians(-150)): stone_bench(b,polar(a,10.0),a)
     telescope(b,polar(math.radians(-38),9.7),math.radians(-38))

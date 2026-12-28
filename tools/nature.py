@@ -45,12 +45,12 @@ def cap(b, ring, cx, cz, y, nr, bump, seed, mat='ground'):
 
 def cypress(b, h=6.0, r=.62, n=1900):
     rod(b,'bark',[(0,-.4,0),(0,h*.35,0)],.10,7)
-    P,F,U=lathe([(.02,.35),(r*.62,.7),(r*.80,h*.28),(r*.62,h*.6),(.05,h*.93)],10); b.add('foliage',P,F,U*0+.3,tint=(.24,.34,.26))
+    P,F,U=lathe([(.02,.35),(r*.62,.7),(r*.80,h*.28),(r*.62,h*.6),(.05,h*.93)],10); b.add('foliage',P,F,U*.05+.3,tint=(.24,.34,.26))
     for i in range(n):
         t=(i+.5)/n; t=t**1.15; a=i*2.39996; y=.35+t*(h-.35); rr=r*(math.sin(min(1,t*1.02+.10)*math.pi)**.6)*(1-.35*t)*(1+.16*math.sin(a*3+y*2.2)); rr*=rng.uniform(.78,1.06); d=np.array([math.sin(a),1.6+rng.uniform(-.3,.5),math.cos(a)]); l=rng.uniform(.22,.40); q,f,u=leaf(l,l*.30,.3,.25,1,2); sh=.45+.55*(rr/max(r,.01)); b.add('foliage',xf(q,look(norm(d)),(math.sin(a)*rr,y,math.cos(a)*rr)),f,u,tint=jitter(np.array((.50,.66,.48))*sh,.18),crease=80)
 
 def bush(b, r=.7, n=420, col=(.52,.68,.44)):
-    P,F=icosphere(2); b.add('foliage',P*[r*.82,r*.62,r*.82]+[0,r*.45,0],F,np.zeros((len(P),2))+.3,tint=(.17,.26,.18),crease=80)
+    P,F=icosphere(2); b.add('foliage',P*[r*.82,r*.62,r*.82]+[0,r*.45,0],F,P[:,:2]*.05+P[:,[2]]*[.03,.02]+.3,tint=(.17,.26,.18),crease=80)
     for i in range(n):
         z=1-1.55*(i+.5)/n; a=i*2.39996; s=math.sqrt(max(0,1-z*z)); d=np.array([s*math.sin(a),z,s*math.cos(a)]); k=1+.18*math.sin(a*2.1+z*5); l=rng.uniform(.13,.22); q,f,u=leaf(l,l*.55,.4,.2,1,2); b.add('foliage',xf(q,look(norm(d+rng.normal(0,.6,3)+[0,.3,0])),d*[r,r*.78,r]*k*rng.uniform(.86,1.03)+[0,r*.45,0]),f,u,tint=jitter(col,.22),crease=80)
 
