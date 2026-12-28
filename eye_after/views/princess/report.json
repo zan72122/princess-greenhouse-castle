@@ -1,0 +1,145 @@
+{
+  "version": 2,
+  "image": "./shots_after/princess.png",
+  "original_size": [
+    1920,
+    1080
+  ],
+  "measured_at_width": 1440,
+  "laplacian_var_by_scale": {
+    "1440": 514.7,
+    "720": 1086.9,
+    "360": 1845.1
+  },
+  "micro_detail_ratio_1440_over_360": 0.279,
+  "laplacian_var_global": 514.7,
+  "brightness": {
+    "p1": 2,
+    "p50": 94,
+    "p99": 237,
+    "std": 50.2,
+    "highlight_ratio_ge250": 0.0034,
+    "shadow_ratio_le10": 0.0278
+  },
+  "lab_ab_mean": {
+    "a_mean_signed": 11.1,
+    "b_mean_signed": 7.4
+  },
+  "light_left_right": {
+    "left_mean": 88.8,
+    "right_mean": 104.3,
+    "lr_gradient_index": 0.16
+  },
+  "symmetry_error_mean_abs": 50.63,
+  "grid_3x3": [
+    [
+      {
+        "lap_var": 731.9,
+        "edge_density": 0.1507,
+        "mean_brightness": 80.5,
+        "p99_brightness": 249,
+        "highlight_ratio_ge250": 0.0088
+      },
+      {
+        "lap_var": 976.8,
+        "edge_density": 0.161,
+        "mean_brightness": 109.3,
+        "p99_brightness": 218,
+        "highlight_ratio_ge250": 0.0
+      },
+      {
+        "lap_var": 676.5,
+        "edge_density": 0.1618,
+        "mean_brightness": 131.7,
+        "p99_brightness": 248,
+        "highlight_ratio_ge250": 0.0075
+      }
+    ],
+    [
+      {
+        "lap_var": 535.4,
+        "edge_density": 0.1375,
+        "mean_brightness": 94.1,
+        "p99_brightness": 214,
+        "highlight_ratio_ge250": 0.0001
+      },
+      {
+        "lap_var": 701.1,
+        "edge_density": 0.1485,
+        "mean_brightness": 102.7,
+        "p99_brightness": 244,
+        "highlight_ratio_ge250": 0.0048
+      },
+      {
+        "lap_var": 553.2,
+        "edge_density": 0.1198,
+        "mean_brightness": 116.1,
+        "p99_brightness": 249,
+        "highlight_ratio_ge250": 0.009
+      }
+    ],
+    [
+      {
+        "lap_var": 72.7,
+        "edge_density": 0.0393,
+        "mean_brightness": 71.1,
+        "p99_brightness": 146,
+        "highlight_ratio_ge250": 0.0
+      },
+      {
+        "lap_var": 284.3,
+        "edge_density": 0.0757,
+        "mean_brightness": 86.7,
+        "p99_brightness": 197,
+        "highlight_ratio_ge250": 0.0002
+      },
+      {
+        "lap_var": 134.5,
+        "edge_density": 0.0533,
+        "mean_brightness": 77.0,
+        "p99_brightness": 161,
+        "highlight_ratio_ge250": 0.0
+      }
+    ]
+  ],
+  "depth": {
+    "mean": 57.3,
+    "std": 24.3,
+    "flat_ratio_relative": 0.0484,
+    "grad_threshold_used": 1.0,
+    "reliable": false,
+    "note": "pseudo-depth: structural proxy only, do not use for geometry claims"
+  },
+  "hough": {
+    "line_count": 85,
+    "lines_per_1000_edge_px": 0.63,
+    "weak_evidence": true
+  },
+  "top_contours": [
+    {
+      "area_ratio": 0.1996,
+      "perimeter": 9002,
+      "solidity": 0.689
+    },
+    {
+      "area_ratio": 0.072,
+      "perimeter": 13280,
+      "solidity": 0.293
+    },
+    {
+      "area_ratio": 0.0205,
+      "perimeter": 1985,
+      "solidity": 0.694
+    },
+    {
+      "area_ratio": 0.0055,
+      "perimeter": 882,
+      "solidity": 0.655
+    },
+    {
+      "area_ratio": 0.0053,
+      "perimeter": 749,
+      "solidity": 0.556
+    }
+  ]
+}

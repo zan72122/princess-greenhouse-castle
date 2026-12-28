@@ -1,0 +1,98 @@
+{
+ "back": {
+  "band": 1.821,
+  "blown_white_ratio": 0.0,
+  "dark_ratio_le12": 0.0072,
+  "achromatic_ratio": 0.0042,
+  "L_p1_p50_p99": [
+   3.6,
+   44.6,
+   69.9
+  ],
+  "chroma_mean": 19.43
+ },
+ "front": {
+  "band": 1.615,
+  "blown_white_ratio": 5e-05,
+  "dark_ratio_le12": 0.006,
+  "achromatic_ratio": 0.0033,
+  "L_p1_p50_p99": [
+   3.8,
+   42.2,
+   74.3
+  ],
+  "chroma_mean": 23.46
+ },
+ "hero": {
+  "band": 2.152,
+  "blown_white_ratio": 2e-05,
+  "dark_ratio_le12": 0.0102,
+  "achromatic_ratio": 0.0049,
+  "L_p1_p50_p99": [
+   3.3,
+   44.5,
+   71.1
+  ],
+  "chroma_mean": 19.2
+ },
+ "high": {
+  "band": 1.147,
+  "blown_white_ratio": 1e-05,
+  "dark_ratio_le12": 0.0176,
+  "achromatic_ratio": 0.0083,
+  "L_p1_p50_p99": [
+   2.7,
+   45.1,
+   71.8
+  ],
+  "chroma_mean": 16.74
+ },
+ "inside": {
+  "band": 9.178,
+  "blown_white_ratio": 0.0086,
+  "dark_ratio_le12": 0.0003,
+  "achromatic_ratio": 0.0281,
+  "L_p1_p50_p99": [
+   7.6,
+   43.8,
+   92.1
+  ],
+  "chroma_mean": 19.42
+ },
+ "low": {
+  "band": 1.032,
+  "blown_white_ratio": 0.0,
+  "dark_ratio_le12": 0.0,
+  "achromatic_ratio": 0.0009,
+  "L_p1_p50_p99": [
+   12.9,
+   28.9,
+   73.8
+  ],
+  "chroma_mean": 32.26
+ },
+ "princess": {
+  "band": 6.718,
+  "blown_white_ratio": 0.01013,
+  "dark_ratio_le12": 0.0321,
+  "achromatic_ratio": 0.0256,
+  "L_p1_p50_p99": [
+   0.6,
+   39.7,
+   93.8
+  ],
+  "chroma_mean": 19.31
+ },
+ "side": {
+  "band": 1.525,
+  "blown_white_ratio": 1e-05,
+  "dark_ratio_le12": 0.0004,
+  "achromatic_ratio": 0.0028,
+  "L_p1_p50_p99": [
+   7.3,
+   44.7,
+   78.1
+  ],
+  "chroma_mean": 27.15
+ }
+}

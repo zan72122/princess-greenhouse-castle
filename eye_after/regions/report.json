@@ -1,0 +1,210 @@
+{
+  "version": 2,
+  "image": "./shots_after/hero.png",
+  "original_size": [
+    1920,
+    1080
+  ],
+  "measured_at_width": 1440,
+  "laplacian_var_by_scale": {
+    "1440": 316.1,
+    "720": 464.1,
+    "360": 597.1
+  },
+  "micro_detail_ratio_1440_over_360": 0.529,
+  "laplacian_var_global": 316.1,
+  "brightness": {
+    "p1": 12,
+    "p50": 108,
+    "p99": 174,
+    "std": 44.9,
+    "highlight_ratio_ge250": 0.0,
+    "shadow_ratio_le10": 0.0039
+  },
+  "lab_ab_mean": {
+    "a_mean_signed": 16.1,
+    "b_mean_signed": -2.8
+  },
+  "light_left_right": {
+    "left_mean": 103.1,
+    "right_mean": 97.2,
+    "lr_gradient_index": -0.059
+  },
+  "symmetry_error_mean_abs": 29.87,
+  "grid_3x3": [
+    [
+      {
+        "lap_var": 57.9,
+        "edge_density": 0.0286,
+        "mean_brightness": 112.0,
+        "p99_brightness": 161,
+        "highlight_ratio_ge250": 0.0
+      },
+      {
+        "lap_var": 1192.8,
+        "edge_density": 0.1408,
+        "mean_brightness": 109.7,
+        "p99_brightness": 203,
+        "highlight_ratio_ge250": 0.0
+      },
+      {
+        "lap_var": 10.7,
+        "edge_density": 0.0013,
+        "mean_brightness": 107.7,
+        "p99_brightness": 156,
+        "highlight_ratio_ge250": 0.0
+      }
+    ],
+    [
+      {
+        "lap_var": 136.8,
+        "edge_density": 0.021,
+        "mean_brightness": 127.9,
+        "p99_brightness": 169,
+        "highlight_ratio_ge250": 0.0
+      },
+      {
+        "lap_var": 726.6,
+        "edge_density": 0.1082,
+        "mean_brightness": 64.8,
+        "p99_brightness": 177,
+        "highlight_ratio_ge250": 0.0
+      },
+      {
+        "lap_var": 52.0,
+        "edge_density": 0.0056,
+        "mean_brightness": 139.0,
+        "p99_brightness": 167,
+        "highlight_ratio_ge250": 0.0
+      }
+    ],
+    [
+      {
+        "lap_var": 263.7,
+        "edge_density": 0.0672,
+        "mean_brightness": 102.0,
+        "p99_brightness": 163,
+        "highlight_ratio_ge250": 0.0
+      },
+      {
+        "lap_var": 374.9,
+        "edge_density": 0.0673,
+        "mean_brightness": 38.3,
+        "p99_brightness": 174,
+        "highlight_ratio_ge250": 0.0
+      },
+      {
+        "lap_var": 39.1,
+        "edge_density": 0.0063,
+        "mean_brightness": 100.0,
+        "p99_brightness": 144,
+        "highlight_ratio_ge250": 0.0
+      }
+    ]
+  ],
+  "depth": {
+    "mean": 79.1,
+    "std": 43.3,
+    "flat_ratio_relative": 0.0923,
+    "grad_threshold_used": 0.28,
+    "reliable": false,
+    "note": "pseudo-depth: structural proxy only, do not use for geometry claims"
+  },
+  "hough": {
+    "line_count": 51,
+    "lines_per_1000_edge_px": 0.88,
+    "weak_evidence": true
+  },
+  "top_contours": [
+    {
+      "area_ratio": 0.7377,
+      "perimeter": 14286,
+      "solidity": 0.742
+    },
+    {
+      "area_ratio": 0.0025,
+      "perimeter": 641,
+      "solidity": 0.581
+    },
+    {
+      "area_ratio": 0.0008,
+      "perimeter": 212,
+      "solidity": 0.694
+    },
+    {
+      "area_ratio": 0.0006,
+      "perimeter": 124,
+      "solidity": 0.971
+    },
+    {
+      "area_ratio": 0.0005,
+      "perimeter": 152,
+      "solidity": 0.744
+    }
+  ],
+  "regions": {
+    "rose_window": {
+      "lap_var": 2221.2,
+      "edge_density": 0.2851,
+      "mean_brightness": 106.8,
+      "p99_brightness": 203,
+      "highlight_ratio_ge250": 0.0
+    },
+    "dome_upper": {
+      "lap_var": 3169.6,
+      "edge_density": 0.289,
+      "mean_brightness": 131.7,
+      "p99_brightness": 209,
+      "highlight_ratio_ge250": 0.0
+    },
+    "dome_interior": {
+      "lap_var": 3561.7,
+      "edge_density": 0.3472,
+      "mean_brightness": 134.2,
+      "p99_brightness": 212,
+      "highlight_ratio_ge250": 0.0
+    },
+    "keep_windows": {
+      "lap_var": 1032.0,
+      "edge_density": 0.0835,
+      "mean_brightness": 45.9,
+      "p99_brightness": 174,
+      "highlight_ratio_ge250": 0.0
+    },
+    "shadow_wall": {
+      "lap_var": 62.9,
+      "edge_density": 0.0,
+      "mean_brightness": 29.7,
+      "p99_brightness": 48,
+      "highlight_ratio_ge250": 0.0
+    },
+    "sunlit_gable": {
+      "lap_var": 655.9,
+      "edge_density": 0.1491,
+      "mean_brightness": 90.9,
+      "p99_brightness": 163,
+      "highlight_ratio_ge250": 0.0
+    },
+    "cloud_left": {
+      "lap_var": 51.6,
+      "edge_density": 0.0046,
+      "mean_brightness": 131.6,
+      "p99_brightness": 169,
+      "highlight_ratio_ge250": 0.0
+    },
+    "cloud_right": {
+      "lap_var": 6.0,
+      "edge_density": 0.0001,
+      "mean_brightness": 137.2,
+      "p99_brightness": 164,
+      "highlight_ratio_ge250": 0.0
+    },
+    "tower_roof_right": {
+      "lap_var": 454.3,
+      "edge_density": 0.1091,
+      "mean_brightness": 90.8,
+      "p99_brightness": 161,
+      "highlight_ratio_ge250": 0.0
+    }
+  }
+}
