@@ -64,7 +64,7 @@
         "highlight_ratio_ge250": 0.0
       },
       {
-        "lap_var": 726.6,
+        "lap_var": 726.5,
         "edge_density": 0.1082,
         "mean_brightness": 64.8,
         "p99_brightness": 177,
@@ -111,8 +111,8 @@
     "note": "real depth pass"
   },
   "hough": {
-    "line_count": 51,
-    "lines_per_1000_edge_px": 0.88,
+    "line_count": 54,
+    "lines_per_1000_edge_px": 0.93,
     "weak_evidence": true
   },
   "top_contours": [

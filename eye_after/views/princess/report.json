@@ -7,12 +7,12 @@
   ],
   "measured_at_width": 1440,
   "laplacian_var_by_scale": {
-    "1440": 514.7,
-    "720": 1086.9,
-    "360": 1845.1
+    "1440": 516.4,
+    "720": 1089.5,
+    "360": 1846.5
   },
-  "micro_detail_ratio_1440_over_360": 0.279,
-  "laplacian_var_global": 514.7,
+  "micro_detail_ratio_1440_over_360": 0.28,
+  "laplacian_var_global": 516.4,
   "brightness": {
     "p1": 2,
     "p50": 94,
@@ -26,11 +26,11 @@
     "b_mean_signed": 7.4
   },
   "light_left_right": {
-    "left_mean": 88.8,
-    "right_mean": 104.3,
+    "left_mean": 88.9,
+    "right_mean": 104.4,
     "lr_gradient_index": 0.16
   },
-  "symmetry_error_mean_abs": 50.63,
+  "symmetry_error_mean_abs": 50.65,
   "grid_3x3": [
     [
       {
@@ -64,9 +64,9 @@
         "highlight_ratio_ge250": 0.0001
       },
       {
-        "lap_var": 701.1,
-        "edge_density": 0.1485,
-        "mean_brightness": 102.7,
+        "lap_var": 703.1,
+        "edge_density": 0.1494,
+        "mean_brightness": 102.9,
         "p99_brightness": 244,
         "highlight_ratio_ge250": 0.0048
       },
@@ -80,23 +80,23 @@
     ],
     [
       {
-        "lap_var": 72.7,
-        "edge_density": 0.0393,
-        "mean_brightness": 71.1,
+        "lap_var": 74.8,
+        "edge_density": 0.0394,
+        "mean_brightness": 71.2,
         "p99_brightness": 146,
         "highlight_ratio_ge250": 0.0
       },
       {
-        "lap_var": 284.3,
-        "edge_density": 0.0757,
-        "mean_brightness": 86.7,
-        "p99_brightness": 197,
+        "lap_var": 291.6,
+        "edge_density": 0.0765,
+        "mean_brightness": 87.2,
+        "p99_brightness": 198,
         "highlight_ratio_ge250": 0.0002
       },
       {
-        "lap_var": 134.5,
-        "edge_density": 0.0533,
-        "mean_brightness": 77.0,
+        "lap_var": 138.5,
+        "edge_density": 0.053,
+        "mean_brightness": 77.1,
         "p99_brightness": 161,
         "highlight_ratio_ge250": 0.0
       }
@@ -105,14 +105,14 @@
   "depth": {
     "mean": 57.3,
     "std": 24.3,
-    "flat_ratio_relative": 0.0484,
+    "flat_ratio_relative": 0.0486,
     "grad_threshold_used": 1.0,
     "reliable": false,
     "note": "pseudo-depth: structural proxy only, do not use for geometry claims"
   },
   "hough": {
-    "line_count": 85,
-    "lines_per_1000_edge_px": 0.63,
+    "line_count": 92,
+    "lines_per_1000_edge_px": 0.68,
     "weak_evidence": true
   },
   "top_contours": [
@@ -122,14 +122,14 @@
       "solidity": 0.689
     },
     {
-      "area_ratio": 0.072,
-      "perimeter": 13280,
-      "solidity": 0.293
+      "area_ratio": 0.0767,
+      "perimeter": 14347,
+      "solidity": 0.3
     },
     {
       "area_ratio": 0.0205,
-      "perimeter": 1985,
-      "solidity": 0.694
+      "perimeter": 1935,
+      "solidity": 0.692
     },
     {
       "area_ratio": 0.0055,

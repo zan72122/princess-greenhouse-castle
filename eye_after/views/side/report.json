@@ -9,7 +9,7 @@
   "laplacian_var_by_scale": {
     "1440": 309.9,
     "720": 520.5,
-    "360": 769.1
+    "360": 768.9
   },
   "micro_detail_ratio_1440_over_360": 0.403,
   "laplacian_var_global": 309.9,
@@ -111,8 +111,8 @@
     "note": "pseudo-depth: structural proxy only, do not use for geometry claims"
   },
   "hough": {
-    "line_count": 194,
-    "lines_per_1000_edge_px": 1.93,
+    "line_count": 200,
+    "lines_per_1000_edge_px": 1.99,
     "weak_evidence": true
   },
   "top_contours": [

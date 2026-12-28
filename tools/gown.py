@@ -67,8 +67,8 @@ for k in range(150): star(rng.uniform(.10,.90),rng.uniform(.888,.985),rng.unifor
 # cloth: moire dye variation, warp threads
 import cv2
 n1=cv2.GaussianBlur(rng.normal(size=(N//16,N//16)),(0,0),3); n1=cv2.resize(n1/n1.std(),(N,N),interpolation=cv2.INTER_CUBIC); C=C*(1+.030*n1)[...,None]; thread=rng.normal(size=(1,N)).repeat(N,0)*.5+rng.normal(size=(N,1)).repeat(N,1)*.5; C*=(1+.018*thread)[...,None]
-gold=okl(.80,.125,82); gd=gold*(.62+.55*np.clip(H/.0007,0,1))[...,None]; C=C*(1-G[...,None])+gd*G[...,None]; pearl=okl(.93,.03,70); C=C*(1-S[...,None])+pearl*S[...,None]
-sh=cv2.GaussianBlur(np.maximum(G,S),(0,0),2.2)-np.maximum(G,S); C*=(1-.38*np.clip(sh,0,1))[...,None]              # thread presses into the cloth
+gold=okl(.87,.135,84); pale=(v<.334)[...,None]; gold=np.where(pale,okl(1.0,.085,90)*1.12,gold); gd=gold*(.86+.34*np.clip(H/.0007,0,1))[...,None]; C=C*(1-G[...,None])+gd*G[...,None]; pearl=okl(.93,.03,70); C=C*(1-S[...,None])+pearl*S[...,None]
+sh=cv2.GaussianBlur(np.maximum(G,S),(0,0),2.2)-np.maximum(G,S); C*=(1-np.where(v<.334,.30,.24)*np.clip(sh,0,1))[...,None]              # thread presses into the cloth
 C=np.clip(C,0,1); srgb=np.where(C<=.0031308,C*12.92,1.055*C**(1/2.4)-.055); Image.fromarray((srgb*255+.5).astype(np.uint8)).save(f'{OUT}/dress_c.webp',quality=90)
 Hh=H+thread*.000010; k=.0018; gx=(np.roll(Hh,-1,1)-np.roll(Hh,1,1))/(2*k); gy=(np.roll(Hh,-1,0)-np.roll(Hh,1,0))/(2*.0012); n=np.stack([-gx*1.2,-gy*1.2,np.ones_like(gx)],-1); n/=np.linalg.norm(n,axis=-1,keepdims=True); Image.fromarray(((n*.5+.5)*255+.5).astype(np.uint8)).save(f'{OUT}/dress_n.webp',quality=92)
-r=.46+.05*n1*.3; r=r*(1-G)+.34*G; r=r*(1-S)+.16*S; m=G*.95; cav=1-.35*np.clip(sh,0,1); Image.fromarray((np.clip(np.stack([cav,r,m],-1),0,1)*255+.5).astype(np.uint8)).save(f'{OUT}/dress_r.webp',quality=90); print('gown ok',G.mean().round(3))
+r=.46+.05*n1*.3; r=r*(1-G)+.34*G; r=r*(1-S)+.16*S; m=G*np.where(v<.334,.12,.52); cav=1-.35*np.clip(sh,0,1); Image.fromarray((np.clip(np.stack([cav,r,m],-1),0,1)*255+.5).astype(np.uint8)).save(f'{OUT}/dress_r.webp',quality=90); print('gown ok',G.mean().round(3))             # gilt thread is half metal, half cloth: it stays gold in shade

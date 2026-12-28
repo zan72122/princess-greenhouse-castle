@@ -7,12 +7,12 @@
   ],
   "measured_at_width": 1440,
   "laplacian_var_by_scale": {
-    "1440": 713.4,
-    "720": 1422.2,
-    "360": 2139.3
+    "1440": 722.1,
+    "720": 1437.0,
+    "360": 2156.1
   },
-  "micro_detail_ratio_1440_over_360": 0.333,
-  "laplacian_var_global": 713.4,
+  "micro_detail_ratio_1440_over_360": 0.335,
+  "laplacian_var_global": 722.1,
   "brightness": {
     "p1": 23,
     "p50": 104,
@@ -22,15 +22,15 @@
     "shadow_ratio_le10": 0.0001
   },
   "lab_ab_mean": {
-    "a_mean_signed": 9.1,
+    "a_mean_signed": 9.0,
     "b_mean_signed": 2.9
   },
   "light_left_right": {
-    "left_mean": 112.9,
+    "left_mean": 113.2,
     "right_mean": 112.7,
-    "lr_gradient_index": -0.002
+    "lr_gradient_index": -0.005
   },
-  "symmetry_error_mean_abs": 46.05,
+  "symmetry_error_mean_abs": 46.21,
   "grid_3x3": [
     [
       {
@@ -57,8 +57,8 @@
     ],
     [
       {
-        "lap_var": 963.3,
-        "edge_density": 0.1904,
+        "lap_var": 966.5,
+        "edge_density": 0.1908,
         "mean_brightness": 116.3,
         "p99_brightness": 220,
         "highlight_ratio_ge250": 0.0
@@ -80,10 +80,10 @@
     ],
     [
       {
-        "lap_var": 433.9,
-        "edge_density": 0.1136,
-        "mean_brightness": 107.0,
-        "p99_brightness": 227,
+        "lap_var": 509.2,
+        "edge_density": 0.1232,
+        "mean_brightness": 108.2,
+        "p99_brightness": 228,
         "highlight_ratio_ge250": 0.0
       },
       {
@@ -103,16 +103,16 @@
     ]
   ],
   "depth": {
-    "mean": 57.0,
-    "std": 29.1,
-    "flat_ratio_relative": 0.0501,
+    "mean": 57.2,
+    "std": 29.3,
+    "flat_ratio_relative": 0.0505,
     "grad_threshold_used": 1.23,
     "reliable": false,
     "note": "pseudo-depth: structural proxy only, do not use for geometry claims"
   },
   "hough": {
-    "line_count": 135,
-    "lines_per_1000_edge_px": 0.82,
+    "line_count": 143,
+    "lines_per_1000_edge_px": 0.86,
     "weak_evidence": true
   },
   "top_contours": [
@@ -132,8 +132,8 @@
       "solidity": 0.405
     },
     {
-      "area_ratio": 0.027,
-      "perimeter": 3460,
+      "area_ratio": 0.0275,
+      "perimeter": 3627,
       "solidity": 0.529
     },
     {

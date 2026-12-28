@@ -7,12 +7,12 @@
   ],
   "measured_at_width": 1440,
   "laplacian_var_by_scale": {
-    "1440": 360.7,
+    "1440": 360.8,
     "720": 581.8,
-    "360": 703.3
+    "360": 703.2
   },
   "micro_detail_ratio_1440_over_360": 0.513,
-  "laplacian_var_global": 360.7,
+  "laplacian_var_global": 360.8,
   "brightness": {
     "p1": 10,
     "p50": 109,
@@ -64,7 +64,7 @@
         "highlight_ratio_ge250": 0.0
       },
       {
-        "lap_var": 1257.9,
+        "lap_var": 1258.3,
         "edge_density": 0.1933,
         "mean_brightness": 79.9,
         "p99_brightness": 199,
@@ -111,8 +111,8 @@
     "note": "pseudo-depth: structural proxy only, do not use for geometry claims"
   },
   "hough": {
-    "line_count": 97,
-    "lines_per_1000_edge_px": 1.61,
+    "line_count": 96,
+    "lines_per_1000_edge_px": 1.59,
     "weak_evidence": true
   },
   "top_contours": [
