@@ -43,7 +43,7 @@ export function makePrincessMaterials(tex, mats) {
     emissive: `{ float r=length(vUvP+vec2(0.,.03)); totalEmissiveRadiance+=diffuseColor.rgb*smoothstep(.59,.52,r)*.45*clamp(dot(uProbe,vec3(.6)),.15,1.);          // light refracted across the iris
       vec3 N=normalize(normal), V=normalize(vViewPosition), R=reflect(-V,N); vec3 Rw=inverseTransformDirection(R,viewMatrix);                                                 // cornea mirrors the western sky, the lamps' side and a soft eye light carried beside the camera
       vec3 k1=normalize(vec3(-.42,.52,.74)), k2=normalize(vec3(.75,.30,.58)); float a=smoothstep(.955,.985,dot(Rw,k1)), b=smoothstep(.975,.992,dot(Rw,k2)); vec2 e=R.xy-vec2(-.25,.25)*R.z; float c=(1.-smoothstep(.165,.215,length(e*vec2(1.,.90))))*step(0.,R.z), c2=(1.-smoothstep(.06,.13,length(R.xy-vec2(.33,-.34)*R.z)))*step(0.,R.z); float lum=clamp(dot(uProbe,vec3(.33)),.10,.9);
-      totalEmissiveRadiance+=vec3(1.,.90,.80)*a*(.20+.8*lum)*(1.-c)+vec3(.66,.74,1.)*b*(.10+.40*lum)+vec3(1.,.95,.92)*c*(1.5+3.2*lum)+vec3(.80,.84,1.)*c2*(.25+.9*lum); }` });
+      totalEmissiveRadiance+=vec3(1.,.90,.80)*a*(.20+.8*lum)*(1.-c)+vec3(.66,.74,1.)*b*(.10+.40*lum)+vec3(1.,.95,.92)*c*(.7+3.7*lum)+vec3(.80,.84,1.)*c2*(.25+.9*lum); }` });
   M.lash = mk('lash', S, { color: 0x2a1812, roughness: .55 }, { face: true });
   const satin = (n, p, o, k) => mk(n, Y, { side: THREE.DoubleSide, sheen: .55, sheenRoughness: .38, sheenColor: new THREE.Color(1, .72, .80), ...p }, o, k);
   const dt = { map: tex.dress_c, normalMap: tex.dress_n, roughnessMap: tex.dress_r, metalnessMap: tex.dress_r, metalness: 1, roughness: 1, normalScale: new THREE.Vector2(.9, .9) };
