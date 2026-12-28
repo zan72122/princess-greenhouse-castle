@@ -77,13 +77,13 @@ def shell(b):
         u0=a0*R; ub=TAU/NB*R; cu=u0+ub/2                                                                      # fanlight: half-round with radial bars
         for rad in (ub*.46,ub*.26): rod(b,'iron_gh',W(cu+rad*np.cos(np.linspace(0,math.pi,17)),yt+.02+np.linspace(0,1,17)*0+np.sin(np.linspace(0,math.pi,17))*min(rad,.70)*(1 if rad>.9 else .72),np.full(17,.0)),.014,6,GREEN)
         for th in np.linspace(0,math.pi,7)[1:-1]: 
-            r1=ub*.26; P0=W(np.array([cu+.09*math.cos(th),cu+r1*math.cos(th)]),np.array([yt+.02+.09*math.sin(th),yt+.02+r1*.72*math.sin(th)]),np.zeros(2)); rod(b,'iron_gh',P0,.009,5,GREEN)
+            r1=ub*.26; P0=W(np.array([cu+.035*math.cos(th),cu+r1*math.cos(th)]),np.array([yt+.03+.035*math.sin(th),yt+.02+r1*.72*math.sin(th)]),np.zeros(2)); rod(b,'iron_gh',P0,.009,5,GREEN)
         P,F=star_solid(.07,.032,.025); a=cu/R; b.add('gold',xf(P,roty(a),polar(a,R+.03,yt+.055)),F,crease=5)
     # dome glazing bars, purlins, tie rods
     tb=np.linspace(0,1,30); rb,yb=dome(tb)
     for i in range(ND):
         if i%SUB==SUB//2: continue
-        a=TAU*i/ND; rq,yq=dome(np.linspace(0,1 if i%2==0 else T_ROWS[-2],30)); pts=np.array([(0,y,r) for r,y in zip(rq,yq)])@roty(a).T; P,F,U=sweep(pts,rect(.028,.05),up=norm(np.array([math.cos(a),0,-math.sin(a)]))); F=F if signed(P,F)>0 else F[:,::-1]; b.add('iron_gh',P,F,U,crease=20,tint=GREEN)
+        a=TAU*i/ND; rq,yq=dome(np.linspace(0,1 if i%2==0 else T_ROWS[-2],30)+(np.linspace(0,.006,30) if i%2 else 0)); pts=np.array([(0,y,r) for r,y in zip(rq,yq)])@roty(a).T; P,F,U=sweep(pts,rect(.028,.05),up=norm(np.array([math.cos(a),0,-math.sin(a)]))); F=F if signed(P,F)>0 else F[:,::-1]; b.add('iron_gh',P,F,U,crease=20,tint=GREEN)
     for j,t in enumerate(T_ROWS[1:-1],1):
         r,y=dome(t); main=j in (3,6,9)
         rod(b,'iron_gh',[(math.sin(a)*(r-.02),y,math.cos(a)*(r-.02)) for a in np.linspace(0,TAU,ND+1)[:-1]],.034 if main or j==len(T_ROWS)-2 else .015,8 if main else 5,GREEN,closed=True)
@@ -361,11 +361,12 @@ def bench(b,FL):
     watering_can(b,T([(.52,y+.024,5.05)])[0],M@roty(2.4)); pot(b,T([(-.62,y+.024,5.2)])[0],.12,.18); star_plant(b,FL,T([(-.62,y+.18,5.2)])[0],h=.22,heads=3,spread=.1,s=.8)
     for i in range(3): pot(b,T([(-.25,y+.024+.055*i,5.33)])[0],.075,.12,tint=(1,.92,.85))
     for i,(c,w) in enumerate((((.45,.25,.30),.26),((.25,.38,.42),.23),((.62,.50,.26),.21))):
-        P,F,_=box((.02,y+.045+.04*i,5.02),(w,.036,w*.72),.004,R=roty(.12*i-.1)); b.add('curtain',T(P),F,tint=c); Rb=roty(.12*i-.1); q0=np.array([.02,y+.045+.04*i,5.02])
-        for k in range(9): P,F,_=box((0,-.0125+.0031*k,.004),(w*.965-.0016*(k%2),.0024,w*.70-.0016*(k%3)),.0); b.add('wax',T(P@Rb.T+q0),F,tint=(.86,.80,.68))            # leaves of the page block
+        Rb=roty(.12*i-.1); q0=np.array([.02,y+.045+.04*i,5.02])
+        for (o,sz) in (((0,.0165,0),(w,.004,w*.72)),((0,-.0165,0),(w,.004,w*.72)),((0,0,-w*.36+.003),(w,.036,.006))): P,F,_=box(o,sz,.0012); b.add('curtain',T(P@Rb.T+q0),F,tint=c)                    # two boards and a spine
+        for k in range(9): P,F,_=box((0,-.0125+.0031*k,.004),(w*.955-.0022*(k%2),.0026,w*.685-.0026*(k%3)),.0); b.add('wax',T(P@Rb.T+q0),F,tint=(.86,.80,.68))            # leaves of the page block
         for zz in (-.30,.30): P,F,_=box((w*zz,.0,-w*.362),(.006,.037,.004),.0008); b.add('gold',T(P@Rb.T+q0),F)
         P,F,_=box((0,.0,-w*.362),(w*.26,.018,.003),.0006); b.add('gold',T(P@Rb.T+q0),F,tint=(.8,.7,.6))
-    for x,h in ((.18,.26),): rod(b,'gold',T([(x,y+.03,4.9),(x+.14,y+.03,4.94)]),.008,6); P,F,U=leaf(.13,.06,.3,.35,2,4); b.add('iron_dark',T(xf(P,roty(1.3),(x+.14,y+.045,4.94))),np.vstack([F,F[:,::-1]]))
+    for x,h in ((.18,.26),): rod(b,'gold',T([(x,y+.033,4.9),(x+.14,y+.033,4.94)]),.008,6); rod(b,'iron_dark',T([(x+.12,y+.033,4.934),(x+.15,y+.036,4.943),(x+.185,y+.047,4.951)]),.0045,6); P,F,U=leaf(.13,.06,.3,.35,2,4); b.add('iron_dark',T(xf(P,roty(1.3),(x+.14,y+.045,4.94))),np.vstack([F,F[:,::-1]]))
     for i in range(3): P,F,U=lathe([(0,0),(.022,0),(.022,.08),(.009,.11),(.009,.13),(.013,.135),(0,.135)],10); b.add('lampglass',T(P+[.86-.07*i,y+.024,5.38]),F,U)
     # stool
     P,F,U=lathe([(0,.46),(.17,.46),(.18,.475),(.17,.495),(0,.50)],20); b.add('oak',T(P+[-.45,0,4.42]),F[:,:],U,tint=(1.15,1.05,.9))

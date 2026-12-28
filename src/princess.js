@@ -13,7 +13,7 @@ const FACE = /* glsl */`if(position.y>1.41&&position.z>.03){ vec3 e=position; fl
   float mu=.0092*(1.-pow(abs(clamp((q.x+.0010)/.0208,-1.,1.)),2.4)), ld=-.0093*(1.-pow(abs(clamp((q.x-.0025)/.0208,-1.,1.)),2.3)); float in1=1.-smoothstep(.0205,.0235,abs(q.x+.0004)*(r>.034?.7:1.));
   float w=(1.-smoothstep(mu+.0004,max(.0180,mu+.004),ym))*smoothstep(ld*.45,mu*.55+1e-5,ym)*in1*(1.-smoothstep(.0300,.0380,r)*step(ym,mu)); if(r>.0262) w=max(w,(1.-smoothstep(.0205,.0225,ym))*smoothstep(.001,.004,ym)*in1*smoothstep(.0262,.0275,r));
   float a=w*uBlink*(mu-ld)*39.5; q.yz=mat2(cos(a),sin(a),-sin(a),cos(a))*q.yz; q*=mix(1.,max(1.,.0272/r),w*smoothstep(.0,.35,uBlink));
-  vec3 s=vec3(0.); vec3 m=e-vec3(.0195,1.4340,.0760); s+=vec3(.0022,.0034,-.0012)*exp(-dot(m,m)/1.1e-4); m=e-vec3(.0340,1.4530,.0680); s+=vec3(.0006,.0018,.0016)*exp(-dot(m,m)/1.9e-4); m=e-vec3(.0340,1.4690,.0800); s+=vec3(0.,.0016,.0004)*exp(-dot(m,m)/6.e-5);
+  vec3 s=vec3(0.); vec3 m=e-vec3(.0195,1.4340,.0760); s+=vec3(.0020,.0026,-.0011)*exp(-dot(m,m)/1.1e-4); m=e-vec3(.0340,1.4530,.0680); s+=vec3(.0006,.0018,.0016)*exp(-dot(m,m)/1.9e-4); m=e-vec3(.0340,1.4690,.0800); s+=vec3(0.,.0016,.0004)*exp(-dot(m,m)/6.e-5);
   transformed=q+vec3(.0335,1.4800,.0600)+s*uSmile; transformed.x*=sx; }`;
 const TURN = /* glsl */`{ float hk=smoothstep(1.300,1.430,position.y); float a=uHead.x*hk,b=uHead.y*hk; objectNormal.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*objectNormal.xz; objectNormal.yz=mat2(cos(b),sin(b),-sin(b),cos(b))*objectNormal.yz; }`;
 const VP = 'uniform float uBlink,uSmile; uniform vec3 uLag; uniform vec2 uHead; uniform float uAct; varying vec3 vOP; varying vec2 vUvP;';

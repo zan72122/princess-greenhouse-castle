@@ -20,6 +20,7 @@ def pinnacle(b, cx, cz, rx, rz, ytop, ybot, nA, nH, flare, seed, s=1.0):
     under=waist*(.17+.13*lobe(-62,.55)+.11*lobe(118,.6)+.06*np.sin(An*3+1.1)); under=under-np.clip(Tn_*6,0,1)*waist*sum(k*lobe(a,w) for a,w,k in ((-18,.20,.16),(38,.24,.17),(82,.16,.12),(170,.26,.17),(-118,.22,.15)))       # hollows bitten under the rim, ribs that carry it
     ba=lobe(4,.42) if s>=1 else lobe(200,.6); under=under*(1-np.clip(1.5*ba,0,1)*np.clip((.42-Tn_)/.12,0,1))                       # the rock stays whole where the viaduct springs from it
     Rr=Rf[:,None]-under*(1.0 if s>=1 else .55)
+    if s>=1: Rr=Rr+.062*lobe(106,.15)*np.clip((.34-Tn_)/.16,0,1)                                              # the rim carries the root of the eastern wall tower
     P=np.stack(np.broadcast_arrays(cx+rx*np.sin(A)[None]*Rr,Y[:,None],cz+rz*np.cos(A)[None]*Rr),-1)
     n=np.stack(np.broadcast_arrays(np.sin(A)[None]/rx,0*Y[:,None],np.cos(A)[None]/rz),-1); n=norm(n)
     d=rock_disp(P,s,seed); st=np.sin((P[...,1]+1.2*fbm(P/15,2,seed+9))*.9)                                      # bedding ledges

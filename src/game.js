@@ -9,6 +9,7 @@ class Nav {
   constructor(lamps) {
     this.s = .125; this.h = 10.4; this.n = Math.round(this.h * 2 / this.s) + 1; this.ok = new Uint8Array(this.n * this.n); this.obst = [];
     for (const l of lamps) this.obst.push([l.base[0], l.base[2], .20]); for (const a of [17, -17]) this.obst.push([...polar(a, 8.9), .40]); for (const a of [58, -52, 140, -150]) this.obst.push([...polar(a, 10.0), .72]); this.obst.push([...polar(-38, 9.7), .45]);
+    this.towers = [[-105, 11.4, 2.2], [100, 11.3, 1.85], [174, 11.25, 1.65]].map(([a, d, r]) => [...polar(a, d), r]); for (const [x, z, r] of this.towers) this.obst.push([x, z, r + .30]);          // the three tower drums that stand into the terrace
     for (let j = 0; j < this.n; j++) for (let i = 0; i < this.n; i++) this.ok[j * this.n + i] = this.free(i * this.s - this.h, j * this.s - this.h) ? 1 : 0;
   }
   free(x, z) {
@@ -100,6 +101,7 @@ export class Game {
     if (this.fly) { const F = this.fly; F.t = Math.min(1, F.t + dt / F.dur); const e = ease(F.t); if (this.mode === 'her') F.a1.set(nx, 1.12, nz); this.cam.position.lerpVectors(F.p0, F.p1, e); this.cam.position.y += Math.sin(e * Math.PI) * Math.min(6, F.p0.distanceTo(F.p1) * .06); this.ctl.target.lerpVectors(F.a0, F.a1, e); this.cam.fov = F.f0 + (F.f1 - F.f0) * e; this.cam.updateProjectionMatrix(); if (F.t >= 1) this.fly = null; }
     else if (this.mode === 'her') { this.cam.position.x += mx; this.cam.position.z += mz; this.ctl.target.x = damp(this.ctl.target.x + mx, nx, 3, dt); this.ctl.target.z = damp(this.ctl.target.z + mz, nz, 3, dt); if (v > .4 && this.idleCam !== false) { const o = this.cam.position.clone().sub(this.ctl.target), r = Math.hypot(o.x, o.z); if (Math.hypot(nx, nz) < 5.6 && r > 3.2) { o.x *= 1 - dt * .5; o.z *= 1 - dt * .5; this.cam.position.copy(this.ctl.target).add(o); } } }
     if (this.mode === 'her' && !this.fly && this.cam.position.y < 2.6) { const r = Math.hypot(this.cam.position.x, this.cam.position.z); if (r > 10.05 && r < 12.5) { const k = 1 - (1 - 10.05 / r) * Math.min(1, dt * 6); this.cam.position.x *= k; this.cam.position.z *= k; } }          // stay on her side of the balustrade
+    if (!this.fly && this.cam.position.y < 6) for (const [x, z, r] of this.nav.towers) { const q = this.cam.position, d = Math.hypot(q.x - x, q.z - z), R = r + .55; if (d < R && d > .01) { const k = 1 + (R / d - 1) * Math.min(1, dt * 10); q.x = x + (q.x - x) * k; q.z = z + (q.z - z) * k; } }          // and outside the towers
     if (this.cam.position.y < -37) this.cam.position.y = -37;
   }
 }

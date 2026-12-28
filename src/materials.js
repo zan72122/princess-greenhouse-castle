@@ -156,7 +156,7 @@ export function makeMaterials(tex, quality) {
   M.floor_gh = std('floor_gh', 'floor', 1, { metalness: 1, envMapIntensity: 1.0 }, { lamps: true, color: 'diffuseColor.rgb*=.90+.2*fbm3(vWP*.8);' });
   M.soil = std('soil', 'soil', 1.0);
   M.bark = std('bark', 'bark', .5);
-  M.terracotta = std('terracotta', 'terracotta', .5);
+  M.terracotta = std('terracotta', 'terracotta', .5, {}, { rough: 'roughnessFactor=max(roughnessFactor,.80);' });
   M.rock = std('rock', 'rock', 8, { shadowSide: THREE.DoubleSide }, { key: 'rock', light: 'iblIrradiance*=1.6;', ...TRIPLANAR(8), color: 'diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),diffuseColor.rgb,.30)*vec3(1.02,1.01,1.17); diffuseColor.rgb*=.74+.52*fbm3(vWP*.16); { float up=smoothstep(.45,.85,vWN.y+.25*(n3(vWP*1.7)-.5)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.115,.150,.055)*(.7+.7*n3(vWP*3.)),up*.8);} ' });
   M.ground = std('ground', 'ground', 3, {}, { color: 'diffuseColor.rgb*=(.75+.5*fbm3(vWP*.4))*2.1;' });
   M.wax = std('wax', null, 1, { roughness: .5 });

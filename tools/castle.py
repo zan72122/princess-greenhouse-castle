@@ -378,8 +378,11 @@ def gatehouse(b,z):
     P=np.array([[-w,top,z-1.5],[w,top,z-1.5],[w,top,z+.9],[-w,top,z+.9]]); b.add('paving',P,orient_up(P,[[0,1,2,3]]),tess=.8)
     for (M,a,c) in ((W,-w,w),(Wb,-w,w),(flat_map((w,0,z-.3),(0,0,-1)),-1.2,1.2),(flat_map((-w,0,z-.3),(0,0,1)),-1.2,1.2)):
         corbel_table(b,shift(M,a),int((c-a)/.5),c-a,top+.02,0,.26,h=.5,w=.16); wbox(b,'trim',M,(a+c)/2,top+.1,.1,c-a+.3,.18,.34,.04); crenels(b,M,a,c,top+.18,.10,pitch=.85,mw=.5,h=.6,th=.3)
+    gate_head(b,z)
     # portcullis: bars run in side grooves, chain to a winch slot above
-    for i in range(9): x=-1.1+2.2*i/8; P,F,U=sweep([(x,G0+2.35,z+.35),(x,G0+5.4,z+.35)],ring(.035,6)); b.add('iron_dark',P,F,U); P,F,U=lathe([(0,-.22),(.05,0),(0,.01)],6); b.add('iron_dark',P+[x,G0+2.33,z+.35],F,U)
+    for i in range(9):
+        x=-1.1+2.2*i/8; e=i in (0,8); P,F,U=sweep([(x,G0+(2.47 if e else 2.35),z+.35),(x,G0+5.4,z+.35)],ring(.035,6)); b.add('iron_dark',P,F,U)
+        if not e: P,F,U=lathe([(0,-.22),(.05,0),(.04,.035),(0,.05)],6); b.add('iron_dark',P+[x,G0+2.345,z+.35],F,U)              # the outer bars run in the grooves and carry no spike
     for y in (2.5,2.85,3.2): P,F,_=box((0,G0+y,z+.35),(2.66,.06,.05),.01); b.add('iron_dark',P,F)
     for dz in (-.15,.15):                                                                                     # the grille drops through a slot between two ribs of the vault
         rib=[(p[0]*.985,p[1]-.02,z+.35+dz) for p in arch_outline(2.5,3.5,'gothic',9,0,G0)[1:]]+[(-1.25*.985,G0,z+.35+dz)]; P,F,U=sweep(rib,rect_ring(.085,.055) if 'rect_ring' in globals() else ring(.075,6)); b.add('trim',P,F,U)
@@ -388,8 +391,15 @@ def gatehouse(b,z):
     for sg in (-1,1):
         tower(b,(sg*(w+.75),0,z+.35),1.3,G0-1.4,top+.2,3.7,over=.24,crown=1.15,seed=80+sg,seg=30,wins=[(math.radians(sg*12),G0+1.6,.3,1.2,'rect'),(math.radians(sg*12),G0+4.4,.34,1.2,'gothic')],courses=(G0+3.6,))
         # gate leaf standing open against the passage wall
-        for i in range(6): P,F,_=box((sg*1.18,G0+1.35,z-.35-.2*i),(.09,2.6,.19),.012); b.add('oak',P,F,tint=jitter((.9,.84,.78),.14))
-        for y in (.6,2.1): P,F,_=box((sg*1.12,G0+y,z-.85),(.03,.09,1.15),.01); b.add('iron_dark',P,F)
+        for i in range(6): P,F,_=box((sg*1.082,G0+1.01,z-.35-.2*i),(.09,1.92,.19),.012); b.add('oak',P,F,tint=jitter((.9,.84,.78),.14))             # square-headed leaves, low enough to swing under the spring of the vault
+        for y in (.45,1.6):
+            P,F,_=box((sg*1.024,G0+y,z-.85),(.03,.09,1.15),.01); b.add('iron_dark',P,F)
+            P,F,U=lathe([(.0,-.09),(.026,-.09),(.026,.09),(.0,.09)],10); b.add('iron_dark',P+[sg*1.075,G0+y,z-.235],F,U); P,F,_=box((sg*1.17,G0+y,z-.235),(.20,.05,.05),.008); b.add('iron_dark',P,F); P,F,_=box((sg*1.04,G0+y,z-.262),(.05,.09,.06),.006); b.add('iron_dark',P,F)      # pintle let into the jamb, strap end wrapped round it
+def gate_head(b,z):
+    """oak transom across the passage and the fixed iron grating that fills the vault above it; the square leaves close against its underside"""
+    P,F,_=box((0,G0+2.09,z-.19),(2.42,.17,.15),.015); b.add('oak',P,F,tint=(.86,.80,.74),tess=.4)
+    for x in np.linspace(-.84,.84,7): y=1.264+math.sqrt(2.625**2-(abs(x)+1.375)**2); P,F,U=sweep([(x,G0+2.14,z-.19),(x,G0+y+.03,z-.19)],ring(.017,6)); b.add('iron_dark',P,F,U)
+    y=2.62; w=-1.375+math.sqrt(2.625**2-(y-1.264)**2); P,F,_=box((0,G0+y,z-.19),(2*w+.06,.05,.02),.004); b.add('iron_dark',P,F)
 def shift(M,a): 
     f=lambda U,Y,D: M(np.asarray(U)+a+.25,Y,D); f.R=M.R; return f
 
